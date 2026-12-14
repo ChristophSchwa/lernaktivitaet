@@ -43,7 +43,7 @@ h3{margin:1em 0 .4em;font-size:1.08rem}
 .lvl .s{font-size:.88rem;color:var(--muted)}
 .lvl:disabled .s{color:var(--lock)}
 .lvl .stars{position:absolute;right:12px;top:10px;font-size:1.05rem;letter-spacing:1px}
-.lvl.boss{border-color:#7b2cbf;background:linear-gradient(135deg,#fff,#f3e8ff)}
+.lvl.boss{border-color:var(--pri);background:#f5f8ff}
 .lvl.boss:disabled{background:#eceff4;border-color:var(--line)}
 .star{color:var(--gold)} .star.off{color:#d0d5de}
 .theory p{margin:.5em 0}
@@ -86,7 +86,7 @@ table.tt td.right{background:var(--ok-bg);color:var(--ok)}
 .fb.bad{background:var(--bad-bg);border:1px solid #efb1aa}
 .fb .h{font-weight:700;margin-bottom:4px}
 .fb ul{margin:6px 0 0 0;padding-left:20px}
-.hearts{font-size:1.3rem;letter-spacing:2px}
+.hearts{font-weight:700;color:var(--muted)}
 .big{font-size:2.2rem;text-align:center;margin:6px 0}
 .code{font-family:var(--mono);font-size:1.8rem;font-weight:800;letter-spacing:3px;text-align:center;background:#1b2a4e;color:var(--gold);border-radius:12px;padding:14px;margin:12px auto;max-width:360px}
 .badges{display:flex;flex-wrap:wrap;gap:8px}
@@ -103,11 +103,11 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:30px}
 </head>
 <body>
 <header>
-  <h1>⚡ Logik-<span>Labor</span></h1>
+  <h1>Logik-<span>Labor</span> · Boolesche Algebra</h1>
   <div class="stats">
-    <span class="pill" id="rank">Rang: –</span>
+    <span class="pill" id="rank">Lernstufe: –</span>
     <span class="pill"><b id="xp">0</b> XP<span class="xpbar"><i id="xpbar"></i></span></span>
-    <span class="pill">🏅 <b id="nbadges">0</b></span>
+    <span class="pill"><b id="nbadges">0</b> Themen abgeschlossen</span>
   </div>
 </header>
 <main id="app"></main>
@@ -211,7 +211,7 @@ let labId=0;
 function labHTML(expr, title){
   const id='lab'+(labId++);
   setTimeout(()=>initLab(id,expr),0);
-  return `<div class="lab" id="${id}"><div class="lt">🔬 Labor: ${title||pretty(expr)}</div><div class="muted" style="font-size:.9rem">Vermute zuerst, ob die Lampe leuchtet. Lege dann die Schalter um und überprüfe deine Vermutung.</div><div class="body"></div></div>`;
+  return `<div class="lab" id="${id}"><div class="lt">Labor: ${title||pretty(expr)}</div><div class="muted" style="font-size:.9rem">Vermute zuerst, ob die Lampe leuchtet. Lege dann die Schalter um und überprüfe deine Vermutung.</div><div class="body"></div></div>`;
 }
 function initLab(id,expr){
   const el=document.getElementById(id); if(!el) return;
@@ -233,7 +233,7 @@ function initLab(id,expr){
 
 /* ============================ LEVELS ============================ */
 const LEVELS = [
-{ id:'L1', no:'Level 1', title:'Lampe an – Lampe aus', sub:'0 und 1 als Wahrheitswerte, NICHT-Gatter', badge:'💡 Lichtschalter',
+{ id:'L1', no:'Level 1', title:'Lampe an – Lampe aus', sub:'0 und 1 als Wahrheitswerte, NICHT-Gatter', badge:'Wahrheitswerte und NICHT',
   theory:()=>`
   <p>In der Booleschen Algebra (benannt nach George Boole, 1854) gibt es nur <b>zwei Werte</b>:</p>
   <div class="def"><b>1</b> bedeutet <b>wahr</b> (Lampe an, Strom fließt).<br><b>0</b> bedeutet <b>falsch</b> (Lampe aus, kein Strom).</div>
@@ -257,7 +257,7 @@ const LEVELS = [
       {t:'Ein Kabel, das den Strom unverändert weiterleitet.', fb:'Ein Kabel ändert nichts. Ein Gatter verknüpft Eingänge und berechnet daraus einen neuen Wert.'}]}
   ]},
 
-{ id:'L2', no:'Level 2', title:'UND – beide müssen', sub:'UND-Gatter, Reihenschaltung, Alltagssprache', badge:'🔗 Reihenschalter',
+{ id:'L2', no:'Level 2', title:'UND – beide müssen', sub:'UND-Gatter, Reihenschaltung, Alltagssprache', badge:'UND-Verknüpfung',
   theory:()=>`
   <div class="def"><b>UND</b> (Konjunktion, <span class="f">A ∧ B</span>): Der Ausgang ist <b>nur dann 1</b>, wenn <b>alle</b> Eingänge 1 sind.</div>
   <table class="tt"><tr><th>A</th><th>B</th><th>A ∧ B</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td><b>1</b></td></tr></table>
@@ -279,7 +279,7 @@ const LEVELS = [
     {type:'gate', expr:'A&!B', vals:{A:1,B:0}}
   ]},
 
-{ id:'L3', no:'Level 3', title:'ODER und Exklusiv-ODER', sub:'ODER, XOR, Parallelschaltung, + und ·', badge:'🔀 Weichensteller',
+{ id:'L3', no:'Level 3', title:'ODER und Exklusiv-ODER', sub:'ODER, XOR, Parallelschaltung, + und ·', badge:'ODER und XOR',
   theory:()=>`
   <div class="def"><b>ODER</b> (Disjunktion, <span class="f">A ∨ B</span>): Der Ausgang ist 1, wenn <b>mindestens ein</b> Eingang 1 ist, <b>auch wenn beide</b> 1 sind.</div>
   <p>Als Stromkreis ist ODER eine <b>Parallelschaltung</b>. Das Schaltzeichen ist ein Kästchen mit <b>≥1</b> („mindestens einer“).</p>
@@ -306,7 +306,7 @@ const LEVELS = [
       {t:'10', fb:'Das ist die Binäraddition (Dualzahlen). In der Booleschen Algebra bedeutet + aber ODER: 1 ∨ 1 = 1.'}]}
   ]},
 
-{ id:'L4', no:'Level 4', title:'Schaltnetze', sub:'Gatter zusammenstecken, Ergebnis berechnen', badge:'🧩 Schaltnetz-Bauer',
+{ id:'L4', no:'Level 4', title:'Schaltnetze', sub:'Gatter zusammenstecken, Ergebnis berechnen', badge:'Schaltnetze',
   theory:()=>`
   <p>Gatter kann man <b>verbinden</b>: Der Ausgang eines Gatters wird zum Eingang des nächsten Gatters. So entsteht ein <b>Schaltnetz</b>.</p>
   <div class="legend">
@@ -327,7 +327,7 @@ const LEVELS = [
     {type:'gate', expr:'((A&B)|(!A&C))^B', vals:{A:0,B:1,C:1}}
   ]},
 
-{ id:'L5', no:'Level 5', title:'Wahrheitstabellen', sub:'2ⁿ Zeilen, systematisch ausfüllen', badge:'📋 Tabellen-Profi',
+{ id:'L5', no:'Level 5', title:'Wahrheitstabellen', sub:'2ⁿ Zeilen, systematisch ausfüllen', badge:'Wahrheitstabellen',
   theory:()=>`
   <p>Eine <b>Wahrheitstabelle</b> zeigt für <b>jede mögliche Belegung</b> der Eingänge den Ausgang. Damit beschreibt sie ein Gatter oder Schaltnetz vollständig.</p>
   <div class="def">Bei <b>n</b> Variablen gibt es <b>2ⁿ</b> Zeilen, weil jede Variable 2 Werte haben kann: 2 · 2 · … · 2.<br>1 Variable: 2 Zeilen · 2 Variablen: 4 Zeilen · 3 Variablen: 8 Zeilen</div>
@@ -350,7 +350,7 @@ const LEVELS = [
     {type:'table', expr:'(A|B)&C'}
   ]},
 
-{ id:'L6', no:'Level 6', title:'Klammern und Rangfolge', sub:'¬ vor ∧ vor ∨, Reichweite der Negation', badge:'🎯 Klammer-Detektiv',
+{ id:'L6', no:'Level 6', title:'Klammern und Rangfolge', sub:'¬ vor ∧ vor ∨, Reichweite der Negation', badge:'Rangfolge und Klammern',
   theory:()=>`
   <p>Ohne Klammern gilt eine feste <b>Rangfolge</b>, ähnlich wie „Punkt vor Strich“:</p>
   <div class="def"><b>1. NICHT (¬)</b> &nbsp;→&nbsp; <b>2. UND (∧)</b> &nbsp;→&nbsp; <b>3. ODER (∨)</b><br>Klammern werden immer zuerst ausgewertet.</div>
@@ -371,7 +371,7 @@ const LEVELS = [
     {type:'expr', expr:'!(A|B)&C', vals:{A:0,B:1,C:1}}
   ]},
 
-{ id:'L7', no:'Level 7', title:'Fehlerjagd: Rechengesetze', sub:'De Morgan, Absorption, Distributivgesetz', badge:'🕵️ Fehlerjäger',
+{ id:'L7', no:'Level 7', title:'Fehleranalyse: Rechengesetze', sub:'De Morgan, Absorption, Distributivgesetz', badge:'Rechengesetze',
   theory:()=>`
   <p>Mit <b>Rechengesetzen</b> kann man Ausdrücke vereinfachen. Achtung: Viele Regeln aus der normalen Algebra gelten hier <b>nicht</b>. Dafür gibt es neue.</p>
   <table class="tt" style="font-size:.95rem"><tr><th>Gesetz</th><th>UND-Form</th><th>ODER-Form</th></tr>
@@ -382,7 +382,7 @@ const LEVELS = [
   <div class="warn"><b>De Morgan: Operator mitdrehen!</b>Wenn du die Negation in die Klammer hineinziehst, wird aus ∧ ein ∨ und aus ∨ ein ∧. Alltagsbeispiel: „Es ist nicht so, dass es regnet <i>und</i> kalt ist“ heißt: Es regnet nicht <i>oder</i> es ist nicht kalt.</div>
   <div class="warn"><b>Kein A² und kein 2A</b>A ∧ A ist nicht A², und A ∨ A ist nicht 2A. Es gibt nur 0 und 1, beide Ausdrücke ergeben einfach A.</div>
   <div class="def"><b>Dein Prüfwerkzeug: die Wahrheitstabelle.</b> Zwei Ausdrücke sind genau dann gleich, wenn sie in <b>jeder</b> Zeile denselben Wert haben. Eine einzige abweichende Zeile genügt als Gegenbeispiel.</div>
-  <p>In diesem Level bekommst du Umformungen von Mitschülern. Manche stimmen, manche nicht. Finde die Fehler!</p>`,
+  <p>In diesem Level prüfst du Umformungen von Mitschülerinnen und Mitschülern. Manche stimmen, manche nicht. Entscheide jeweils und begründe mit der Wahrheitstabelle.</p>`,
   tasks:[
     {type:'law', l:'!(A&B)', r:'!A&!B', who:'Max', fb:'Bei De Morgan muss der Operator mitgedreht werden: ¬(A ∧ B) = ¬A ∨ ¬B.'},
     {type:'law', l:'!(A|B)', r:'!A&!B', who:'Sara', fb:'Das ist die ODER-Form von De Morgan: Negation hineinziehen und ∨ zu ∧ machen.'},
@@ -391,11 +391,11 @@ const LEVELS = [
       {t:'A ∨ A = A', ok:1, fb:'Richtig (Idempotenzgesetz): 0 ∨ 0 = 0 und 1 ∨ 1 = 1.'},
       {t:'A ∨ A = 2A', fb:'Das ist eine Regel aus der normalen Algebra. Es gibt nur die Werte 0 und 1: 1 ∨ 1 = 1, also A ∨ A = A.'},
       {t:'A ∨ A = 1', fb:'Setze A = 0 ein: 0 ∨ 0 = 0. Also gilt A ∨ A = A.'}]},
-    {type:'law', l:'A|(B&C)', r:'(A|B)&(A|C)', who:'Mia', fb:'Überraschung: In der Booleschen Algebra gilt das Distributivgesetz in beide Richtungen, auch ODER über UND.'},
+    {type:'law', l:'A|(B&C)', r:'(A|B)&(A|C)', who:'Mia', fb:'Anders als in der normalen Algebra: In der Booleschen Algebra gilt das Distributivgesetz in beide Richtungen, auch ODER über UND.'},
     {type:'law', l:'A&A', r:'A', who:'Tobias', fb:'Idempotenz: A ∧ A = A. Mit A² hat das nichts zu tun.'}
   ]},
 
-{ id:'L8', no:'Bonuslevel', title:'Wenn … dann', sub:'Implikation und Äquivalenz (freiwillig)', badge:'🧠 Logik-Philosoph', bonus:true,
+{ id:'L8', no:'Zusatzlevel', title:'Wenn … dann', sub:'Implikation und Äquivalenz (freiwillig)', badge:'Implikation und Äquivalenz', bonus:true,
   theory:()=>`
   <div class="def"><b>Implikation</b> (<span class="f">A → B</span>, „wenn A, dann B“): Sie ist <b>nur dann falsch</b>, wenn A = 1 und B = 0 ist.</div>
   <div class="def"><b>Äquivalenz</b> (<span class="f">A ↔ B</span>, „A genau dann, wenn B“): Sie ist 1, wenn A und B <b>gleich</b> sind.</div>
@@ -433,7 +433,7 @@ function miniGate(op){
 
 /* ============================ ZUSTAND ============================ */
 const KEY='logiklabor_boolesche_algebra_v1';
-const RANKS=[[0,'Schalter-Neuling'],[100,'Gatter-Lehrling'],[220,'Schaltnetz-Tüftler'],[360,'Logik-Profi'],[500,'Logik-Meister']];
+const RANKS=[[0,'1 – Einstieg'],[100,'2 – Grundlagen'],[220,'3 – Anwendung'],[360,'4 – Vertiefung'],[500,'5 – Sicher beherrscht']];
 let S; try{ S=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
 if(!S) S={xp:0, lv:{}, boss:false};
 const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} updHeader(); };
@@ -441,12 +441,12 @@ function rankOf(xp){ let r=RANKS[0],nx=null; for(let i=0;i<RANKS.length;i++){ if
 function updHeader(){
   const {r,nx}=rankOf(S.xp);
   document.getElementById('xp').textContent=S.xp;
-  document.getElementById('rank').textContent='Rang: '+r[1];
+  document.getElementById('rank').textContent='Lernstufe '+r[1];
   document.getElementById('xpbar').style.width = nx ? ((S.xp-r[0])/(nx[0]-r[0])*100)+'%' : '100%';
   document.getElementById('nbadges').textContent = Object.values(S.lv).filter(x=>x.done).length + (S.boss?1:0);
 }
 function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('show'),1600); }
-function addXP(n,why){ const before=rankOf(S.xp).r; S.xp+=n; save(); const after=rankOf(S.xp).r; toast(`+${n} XP${why?' · '+why:''}`); if(after!==before) setTimeout(()=>toast('⭐ Neuer Rang: '+after[1]),1700); }
+function addXP(n,why){ const before=rankOf(S.xp).r; S.xp+=n; save(); const after=rankOf(S.xp).r; toast(`+${n} XP${why?' · '+why:''}`); if(after!==before) setTimeout(()=>toast('Neue Lernstufe: '+after[1]),1700); }
 const app=document.getElementById('app');
 const stars=(n,max=3)=>Array.from({length:max},(_,i)=>`<span class="star ${i<n?'':'off'}">★</span>`).join('');
 const mainLevels=LEVELS.filter(l=>!l.bonus);
@@ -456,13 +456,13 @@ const bossUnlocked=()=>mainLevels.every(l=>S.lv[l.id]&&S.lv[l.id].done);
 /* ============================ SEITEN ============================ */
 function showStart(){
   app.innerHTML=`<div class="card">
-    <h2>Willkommen im Logik-Labor!</h2>
-    <p>Computer rechnen nur mit <b>0</b> und <b>1</b>. In diesem Labor lernst du, wie man solche Werte mit <b>Logikgattern</b> (UND, ODER, NICHT, XOR) verknüpft, und welche Denkfallen dabei lauern.</p>
+    <h2>Logik-Labor: Boolesche Algebra</h2>
+    <p>Computer rechnen nur mit <b>0</b> und <b>1</b>. In diesem Labor lernst du, wie man solche Werte mit <b>Logikgattern</b> (UND, ODER, NICHT, XOR) verknüpft und welche typischen Fehler dabei passieren.</p>
     <ul>
       <li>Jedes Level beginnt mit einer kurzen <b>Theorie</b> und einem <b>Labor</b> zum Ausprobieren.</li>
       <li>Dann folgen <b>Aufgaben</b>: Richtige Antworten beim ersten Versuch bringen <b>10 XP</b>.</li>
       <li>Mit mindestens 60 % richtigen Antworten schaltest du das nächste Level frei. Für 100 % gibt es ★★★ und Bonus-XP.</li>
-      <li>Am Ende wartet der <b>Endgegner</b>. Besiegst du ihn, bekommst du deinen <b>Abschlusscode</b> für Moodle.</li>
+      <li>Zum Schluss folgt ein <b>Abschlusstest</b> mit gemischten Aufgaben. Wenn du ihn bestehst, bekommst du deinen <b>Abschlusscode</b> für Moodle.</li>
     </ul>
     <p class="muted" style="font-size:.9rem">Dein Fortschritt wird in diesem Browser gespeichert. Arbeite deshalb immer am selben Gerät und im selben Browser.</p>
     <button class="btn" id="go">Zur Levelkarte</button></div>`;
@@ -475,9 +475,9 @@ function showMap(){
     h+=`<button class="lvl" data-i="${i}" ${ok?'':'disabled'}><div class="no">${ok?'':'🔒 '}${l.no}</div><div class="t">${l.title}</div><div class="s">${l.sub}</div>${st&&st.done?`<div class="stars">${stars(st.stars)}</div>`:''}</button>`;
   });
   const bu=bossUnlocked();
-  h+=`<button class="lvl boss" id="boss" ${bu?'':'disabled'}><div class="no">${bu?'👾':'🔒'} Endgegner</div><div class="t">Der Gatter-Golem</div><div class="s">Gemischte Aufgaben aus allen Levels, 3 Leben</div>${S.boss?'<div class="stars">🏆</div>':''}</button>`;
+  h+=`<button class="lvl boss" id="boss" ${bu?'':'disabled'}><div class="no">${bu?'':'🔒 '}Abschluss</div><div class="t">Abschlusstest</div><div class="s">10 gemischte Aufgaben aus allen Levels, bestanden bei höchstens 2 Fehlern</div>${S.boss?'<div class="stars" style="color:var(--ok);font-weight:700">✓ bestanden</div>':''}</button>`;
   h+=`</div></div>`;
-  h+=`<div class="card"><h3 style="margin-top:0">Deine Abzeichen</h3><div class="badges">${LEVELS.map(l=>`<span class="badge ${S.lv[l.id]&&S.lv[l.id].done?'':'off'}">${l.badge}</span>`).join('')}<span class="badge ${S.boss?'':'off'}">🏆 Golem-Bezwinger</span></div>
+  h+=`<div class="card"><h3 style="margin-top:0">Abgeschlossene Themen</h3><div class="badges">${LEVELS.map(l=>`<span class="badge ${S.lv[l.id]&&S.lv[l.id].done?'':'off'}">${S.lv[l.id]&&S.lv[l.id].done?'✓ ':''}${l.badge}</span>`).join('')}<span class="badge ${S.boss?'':'off'}">${S.boss?'✓ ':''}Abschlusstest</span></div>
     ${S.boss?`<p style="margin-top:14px">Dein Abschlusscode:</p><div class="code">${CODE()}</div>`:''}
     <div class="row" style="margin-top:14px"><button class="btn sec" id="reset">Fortschritt zurücksetzen</button></div></div>`;
   h+=`<footer>Logik-Labor · Boolesche Algebra · HTL, 1. Jahrgang</footer>`;
@@ -519,7 +519,7 @@ function renderTask(box, t, done){
       b.style.background = ok?'var(--ok-bg)':'var(--bad-bg)';
       const steps = trace(tree,t.vals);
       let html = `<div>Y = <b>${y}</b>. ${steps.length>1?'Schritt für Schritt:':'Begründung:'}</div><ul>${steps.map(s=>`<li>${s}</li>`).join('')}</ul>`;
-      if(!ok && t.fv) html += `<div class="warn" style="margin-bottom:0"><b>Denkfalle</b>${t.fv}</div>`;
+      if(!ok && t.fv) html += `<div class="warn" style="margin-bottom:0"><b>Typischer Fehler</b>${t.fv}</div>`;
       if(t.type==='gate') html += `<div style="margin-top:8px">So sieht das Schaltnetz mit allen Werten aus:</div>${circuitSVG(t.expr,t.vals,true)}`;
       box.querySelector('.res').innerHTML = fbBox(ok, html);
       done(ok);
@@ -605,10 +605,10 @@ function runLevel(li){
   const finish=()=>{
     const pct=right/n, st = pct===1?3:pct>=0.8?2:pct>=0.6?1:0, passed=st>0;
     const prev=S.lv[l.id]; const first=!(prev&&prev.done);
-    if(passed){ S.lv[l.id]={done:true, stars:Math.max(st,prev?prev.stars||0:0)}; save(); if(st===3) addXP(20,'Perfektes Level'); }
+    if(passed){ S.lv[l.id]={done:true, stars:Math.max(st,prev?prev.stars||0:0)}; save(); if(st===3) addXP(20,'alle Aufgaben richtig'); }
     app.innerHTML=`<div class="card" style="text-align:center"><h2>${passed?'Level geschafft!':'Noch nicht geschafft'}</h2>
       <div class="big">${stars(st)}</div><p><b>${right} von ${n}</b> Aufgaben richtig (${Math.round(pct*100)} %).</p>
-      ${passed?(first?`<p>Neues Abzeichen: <span class="badge">${l.badge}</span></p>`:''):'<p>Du brauchst mindestens 60 %. Lies die Theorie noch einmal und probiere es erneut.</p>'}
+      ${passed?(first?`<p>Thema abgeschlossen: <span class="badge">✓ ${l.badge}</span></p>`:''):'<p>Du brauchst mindestens 60 %. Lies die Theorie noch einmal und probiere es erneut.</p>'}
       <div class="row" style="justify-content:center"><button class="btn" id="m">Zur Levelkarte</button><button class="btn sec" id="r">Level wiederholen</button></div></div>`;
     document.getElementById('m').onclick=showMap;
     document.getElementById('r').onclick=()=>showTheory(li);
@@ -616,7 +616,7 @@ function runLevel(li){
   step();
 }
 
-/* ============================ ENDGEGNER ============================ */
+/* ============================ ABSCHLUSSTEST ============================ */
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const randVals=e=>{ const v={}; varsOf(parse(e)).forEach(x=>v[x]=Math.random()<.5?0:1); return v; };
 function bossTasks(){
@@ -638,13 +638,13 @@ function bossTasks(){
 function startBoss(){
   const ts=bossTasks(), n=ts.length; let k=0, lives=3, right=0;
   const step=()=>{
-    app.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><b>👾 Endgegner: Der Gatter-Golem</b><span class="hearts">${'❤️'.repeat(lives)}${'🖤'.repeat(3-lives)}</span></div>
-      <div class="muted">Aufgabe ${k+1} von ${n} · Jede falsche Antwort kostet ein Leben.</div>
-      <div class="prog"><i style="width:${k/n*100}%;background:#7b2cbf"></i></div><div id="task"></div>
-      <div class="row" style="margin-top:14px"><button class="btn" id="next" style="display:none;background:#7b2cbf">Weiter</button></div></div>`;
+    app.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><b>Abschlusstest</b><span class="hearts">Fehler: ${3-lives} (erlaubt: 2)</span></div>
+      <div class="muted">Aufgabe ${k+1} von ${n} · Beim 3. Fehler ist der Test nicht bestanden. Die Aufgaben werden bei jedem Versuch neu zusammengestellt.</div>
+      <div class="prog"><i style="width:${k/n*100}%"></i></div><div id="task"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="next" style="display:none">Weiter</button></div></div>`;
     renderTask(document.getElementById('task'), ts[k], ok=>{
       if(ok){ right++; addXP(15); } else lives--;
-      document.querySelector('.hearts').innerHTML='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+      document.querySelector('.hearts').textContent=`Fehler: ${3-lives} (erlaubt: 2)`;
       const nx=document.getElementById('next'); nx.style.display='';
       if(lives===0){ nx.textContent='Ergebnis'; nx.onclick=()=>end(false); }
       else { nx.textContent = k+1<n?'Weiter':'Ergebnis'; nx.onclick=()=>{ k++; k<n?step():end(true); }; }
@@ -653,12 +653,12 @@ function startBoss(){
   };
   const end=(won)=>{
     const first=!S.boss;
-    if(won){ S.boss=true; save(); if(first) addXP(50,'Endgegner besiegt'); }
+    if(won){ S.boss=true; save(); if(first) addXP(50,'Abschlusstest bestanden'); }
     app.innerHTML=`<div class="card" style="text-align:center">
-      ${won?`<div class="big">🏆</div><h2>Der Gatter-Golem ist besiegt!</h2><p>${right} von ${n} richtig. Du bist jetzt offiziell im Rang <b>${rankOf(S.xp).r[1]}</b>.</p>
+      ${won?`<h2>Abschlusstest bestanden</h2><p>${right} von ${n} Aufgaben richtig. Deine Lernstufe: <b>${rankOf(S.xp).r[1]}</b>.</p>
         <p>Dein Abschlusscode für Moodle:</p><div class="code">${CODE()}</div><p class="muted">Trage diesen Code im Moodle-Kurs ein, um die Lernaktivität abzuschließen.</p>`
-      :`<div class="big">💥</div><h2>Der Golem war diesmal stärker.</h2><p>Alle Leben verbraucht nach ${k+1} Aufgaben. Die Aufgaben werden bei jedem Versuch neu gemischt. Wiederhole bei Bedarf ein Level und versuch es noch einmal!</p>`}
-      <div class="row" style="justify-content:center"><button class="btn" id="m">Zur Levelkarte</button>${won?'':'<button class="btn sec" id="r">Nochmal kämpfen</button>'}</div></div>`;
+      :`<h2>Abschlusstest nicht bestanden</h2><p>3 Fehler nach ${k+1} Aufgaben. Sieh dir die Rückmeldungen zu deinen Fehlern an, wiederhole bei Bedarf das passende Level und starte den Test dann neu.</p>`}
+      <div class="row" style="justify-content:center"><button class="btn" id="m">Zur Levelkarte</button>${won?'':'<button class="btn sec" id="r">Test neu starten</button>'}</div></div>`;
     document.getElementById('m').onclick=showMap;
     if(!won) document.getElementById('r').onclick=startBoss;
   };
