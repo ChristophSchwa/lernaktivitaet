@@ -2,337 +2,672 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vier gewinnt</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logik-Labor – Boolesche Algebra</title>
 <style>
-/* Layout: one centered play column — header, status strip, board on a stand, controls below */
-:root {
-  --bg: #eef0f3;
-  --fg: #1c2230;
-  --muted: #5b6475;
-  --board: #2b3346;
-  --board-edge: #1d2333;
-  --hole: #eef0f3;
-  --red: #e0383e;
-  --red-dark: #a8232a;
-  --blue: #2f6fe0;
-  --blue-dark: #1d4ba6;
-  --line: #d3d8e0;
-  --surface: #ffffff;
-  --win: #ffd23f;
-  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+:root{
+  --bg:#f1f3f7; --fg:#1b2333; --muted:#5a6478; --card:#fff; --line:#d6dbe4;
+  --pri:#2f5fd0; --pri-d:#1f449e; --ok:#1e8e4e; --ok-bg:#e5f5ec; --bad:#c7362f; --bad-bg:#fbe9e7;
+  --one:#f08c00; --zero:#8a94a8; --gold:#f2b705; --lock:#b7bfcc;
+  --font: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono: ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #12151c; --fg: #e8ebf1; --muted: #9aa3b4; --board: #2a3248; --board-edge: #0b0e14;
-    --hole: #12151c; --line: #2b3242; --surface: #1a1f2a; --red: #f0484e; --blue: #4a86f0;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #12151c; --fg: #e8ebf1; --muted: #9aa3b4; --board: #2a3248; --board-edge: #0b0e14;
-  --hole: #12151c; --line: #2b3242; --surface: #1a1f2a; --red: #f0484e; --blue: #4a86f0;
-  color-scheme: dark;
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 28px 40px;
-}
-.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, 7vw, 42px); margin: 0; letter-spacing: -0.02em; line-height: 1; }
-h1 .four { color: var(--red); }
-.score { display: flex; gap: 14px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--muted); font-size: 14px; }
-.score span { display: inline-flex; align-items: center; gap: 6px; }
-.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-.dot.red { background: var(--red); } .dot.blue { background: var(--blue); }
-
-.status {
-  display: flex; align-items: center; gap: 10px; min-height: 46px;
-  padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line);
-  font-weight: 500;
-}
-.status .chip { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.22); }
-.status strong { font-weight: 600; }
-
-/* Start screen */
-.start { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
-.start h2 { font-family: var(--font-display); font-weight: 600; font-size: 20px; margin: 0; }
-.start p { margin: 0; color: var(--muted); line-height: 1.5; }
-.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.pick button {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  font: 600 16px var(--font-body); color: #fff; border: 0; border-radius: 12px; padding: 16px 12px; cursor: pointer;
-  transition: transform .12s ease, filter .12s ease;
-}
-.pick button .chip { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.25); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
-.pick .red { background: var(--red); box-shadow: 0 4px 0 var(--red-dark); }
-.pick .blue { background: var(--blue); box-shadow: 0 4px 0 var(--blue-dark); }
-.pick button:hover { filter: brightness(1.07); transform: translateY(-1px); }
-.pick button:active { transform: translateY(3px); box-shadow: none; }
-
-/* Board */
-.board-area { display: flex; flex-direction: column; align-items: stretch; }
-.board {
-  --cols: 7; --gap: 2.2%;
-  background: var(--board); border-radius: 16px; padding: 3%;
-  display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--gap);
-  box-shadow: 0 8px 0 var(--board-edge), 0 18px 30px rgba(10,15,30,.25);
-  position: relative; user-select: none; touch-action: manipulation;
-}
-.cell {
-  aspect-ratio: 1; border-radius: 50%; background: var(--hole); position: relative; overflow: hidden;
-  box-shadow: inset 0 4px 6px rgba(0,0,0,.35); border: 0; padding: 0; cursor: pointer;
-}
-.cell:focus-visible { outline: 3px solid var(--win); outline-offset: 2px; }
-.cell.full, .board.over .cell { cursor: default; }
-.board.locked .cell { cursor: wait; }
-.piece {
-  position: absolute; inset: 0; border-radius: 50%;
-  box-shadow: inset 0 -5px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.18);
-}
-.piece::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 2px solid rgba(0,0,0,.14); }
-.piece.red { background: var(--red); } .piece.blue { background: var(--blue); }
-.piece.ghost { opacity: .32; }
-.piece.drop { animation: drop var(--dur, 380ms) cubic-bezier(.45,0,.75,1.2) both; }
-@keyframes drop { from { transform: translateY(var(--from, -600%)); } to { transform: translateY(0); } }
-.cell.win .piece { animation: pulse 900ms ease-in-out infinite alternate; }
-.cell.win .piece::after { border-color: var(--win); border-width: 4px; }
-@keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.25); } }
-.stand { height: 14px; margin: 8px 6% 0; border-radius: 0 0 10px 10px; background: var(--board-edge); opacity: .55; }
-
-.controls { display: flex; gap: 10px; flex-wrap: wrap; }
-.btn {
-  font: 600 14px var(--font-body); padding: 10px 16px; border-radius: 10px; cursor: pointer;
-  background: var(--surface); color: var(--fg); border: 1px solid var(--line);
-}
-.btn:hover { border-color: var(--muted); }
-.btn:focus-visible, .pick button:focus-visible { outline: 3px solid var(--win); outline-offset: 2px; }
-.btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .piece.drop, .cell.win .piece { animation: none; }
-}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.5}
+button{font:inherit;cursor:pointer}
+header{background:#1b2a4e;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{font-size:1.15rem;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--gold)}
+.stats{display:flex;gap:14px;align-items:center;font-size:.92rem;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.12);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.xpbar{width:120px;height:8px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
+.xpbar i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
+main{max-width:880px;margin:0 auto;padding:18px 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+h2{margin:.1em 0 .5em;font-size:1.35rem}
+h3{margin:1em 0 .4em;font-size:1.08rem}
+.muted{color:var(--muted)}
+.btn{border:0;border-radius:10px;padding:10px 18px;background:var(--pri);color:#fff;font-weight:600}
+.btn:hover{background:var(--pri-d)}
+.btn.sec{background:#e4e8f0;color:var(--fg)}
+.btn.sec:hover{background:#d5dbe6}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.lvl{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;color:var(--fg);position:relative;min-height:128px}
+.lvl:hover:not(:disabled){border-color:var(--pri)}
+.lvl:disabled{background:#eceff4;color:var(--lock);cursor:not-allowed}
+.lvl .no{font-size:.8rem;font-weight:700;color:var(--pri);text-transform:uppercase;letter-spacing:.5px}
+.lvl:disabled .no{color:var(--lock)}
+.lvl .t{font-weight:700;font-size:1.05rem;margin:2px 0 4px}
+.lvl .s{font-size:.88rem;color:var(--muted)}
+.lvl:disabled .s{color:var(--lock)}
+.lvl .stars{position:absolute;right:12px;top:10px;font-size:1.05rem;letter-spacing:1px}
+.lvl.boss{border-color:#7b2cbf;background:linear-gradient(135deg,#fff,#f3e8ff)}
+.lvl.boss:disabled{background:#eceff4;border-color:var(--line)}
+.star{color:var(--gold)} .star.off{color:#d0d5de}
+.theory p{margin:.5em 0}
+.def{background:#eef3ff;border-left:4px solid var(--pri);padding:10px 14px;border-radius:8px;margin:12px 0}
+.warn{background:#fff6e0;border-left:4px solid var(--gold);padding:10px 14px;border-radius:8px;margin:12px 0}
+.warn b:first-child{display:block;margin-bottom:2px}
+code,.f{font-family:var(--mono);background:#eef1f6;padding:1px 6px;border-radius:5px;white-space:nowrap}
+.formula{font-family:var(--mono);font-size:1.5rem;text-align:center;margin:14px 0;padding:12px;background:#f6f8fb;border-radius:10px}
+table.tt{border-collapse:collapse;margin:10px 0;font-family:var(--mono)}
+table.tt th,table.tt td{border:1px solid var(--line);padding:4px 12px;text-align:center}
+table.tt th{background:#f1f4f9;font-family:var(--font)}
+table.tt tr.cur td{background:#fff3d6;font-weight:700}
+table.tt td.diff{background:var(--bad-bg);color:var(--bad);font-weight:700}
+table.tt td.y{font-weight:700}
+table.tt td.wrong{background:var(--bad-bg);color:var(--bad)}
+table.tt td.right{background:var(--ok-bg);color:var(--ok)}
+.cell{min-width:46px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;font-family:var(--mono);font-weight:700}
+.lab{border:1px dashed #9fb2e0;border-radius:12px;padding:12px 14px;margin:14px 0;background:#fafcff}
+.lab .lt{font-weight:700;color:var(--pri);margin-bottom:4px}
+.sw{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;font-family:var(--mono);font-weight:700;min-width:84px}
+.sw.on{border-color:var(--one);background:#fff1dc}
+.lamp{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.lamp i{width:28px;height:28px;border-radius:50%;background:#cfd5df;display:inline-block;border:2px solid #9aa3b3}
+.lamp.on i{background:#ffd43b;border-color:var(--one);box-shadow:0 0 16px 4px rgba(255,190,40,.7)}
+.svgwrap{overflow-x:auto;margin:8px 0}
+.prog{height:8px;background:#e2e6ee;border-radius:4px;overflow:hidden;margin:6px 0 14px}
+.prog i{display:block;height:100%;background:var(--pri);transition:width .3s}
+.q{font-size:1.08rem;font-weight:600;margin:4px 0 10px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;color:var(--fg)}
+.opt:hover:not(:disabled){border-color:var(--pri)}
+.opt.sel-ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.sel-bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.show-ok{border-color:var(--ok)}
+.bits{display:flex;gap:12px;margin:8px 0}
+.bit{font-size:1.15rem;font-weight:700;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 22px;min-width:130px}
+.bit:hover:not(:disabled){border-color:var(--pri)}
+.fb{border-radius:10px;padding:12px 14px;margin-top:14px}
+.fb.ok{background:var(--ok-bg);border:1px solid #9fd7b5}
+.fb.bad{background:var(--bad-bg);border:1px solid #efb1aa}
+.fb .h{font-weight:700;margin-bottom:4px}
+.fb ul{margin:6px 0 0 0;padding-left:20px}
+.hearts{font-size:1.3rem;letter-spacing:2px}
+.big{font-size:2.2rem;text-align:center;margin:6px 0}
+.code{font-family:var(--mono);font-size:1.8rem;font-weight:800;letter-spacing:3px;text-align:center;background:#1b2a4e;color:var(--gold);border-radius:12px;padding:14px;margin:12px auto;max-width:360px}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{background:#fff8e1;border:1px solid #f1d27a;border-radius:999px;padding:4px 12px;font-size:.88rem}
+.badge.off{background:#f1f3f7;border-color:var(--line);color:var(--lock)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b2a4e;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:10px 0}
+.legend div{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.modal{position:fixed;inset:0;background:rgba(10,15,30,.45);display:flex;align-items:center;justify-content:center;z-index:20}
+.modal .card{max-width:420px}
+footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:30px}
 </style>
 </head>
 <body>
-
-<div class="wrap">
-  <header>
-    <h1>Vier <span class="four">gewinnt</span></h1>
-    <div class="score" aria-label="Spielstand">
-      <span><i class="dot red"></i>Rot <b id="scoreRed">0</b></span>
-      <span><i class="dot blue"></i>Blau <b id="scoreBlue">0</b></span>
-    </div>
-  </header>
-
-  <section class="start" id="start">
-    <h2>Wer beginnt?</h2>
-    <p>Wähle die Farbe, die den ersten Stein setzt. Danach wird abwechselnd gespielt, bis jemand vier Steine in einer Reihe hat – waagrecht, senkrecht oder diagonal.</p>
-    <div class="pick">
-      <button type="button" class="red" id="startRed"><i class="chip"></i>Rot beginnt</button>
-      <button type="button" class="blue" id="startBlue"><i class="chip"></i>Blau beginnt</button>
-    </div>
-  </section>
-
-  <div class="status" id="status" hidden>
-    <i class="chip" id="statusChip"></i>
-    <span id="statusText"></span>
+<header>
+  <h1>⚡ Logik-<span>Labor</span></h1>
+  <div class="stats">
+    <span class="pill" id="rank">Rang: –</span>
+    <span class="pill"><b id="xp">0</b> XP<span class="xpbar"><i id="xpbar"></i></span></span>
+    <span class="pill">🏅 <b id="nbadges">0</b></span>
   </div>
-
-  <div class="board-area">
-    <div class="board" id="board" role="grid" aria-label="Spielfeld, 7 Spalten und 6 Reihen"></div>
-    <div class="stand"></div>
-  </div>
-
-  <div class="controls" id="controls" hidden>
-    <button type="button" class="btn primary" id="again">Neue Runde</button>
-    <button type="button" class="btn" id="undo">Zug zurück</button>
-    <button type="button" class="btn" id="reset">Startfarbe neu wählen</button>
-  </div>
-  <p class="hint">Klicke auf ein freies Feld. Der Stein fällt in dieser Spalte bis zum untersten freien Platz.</p>
-</div>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
 
 <script>
-(() => {
-  const ROWS = 6, COLS = 7;
-  const NAMES = { red: "Rot", blue: "Blau" };
-  const boardEl = document.getElementById("board");
-  const startEl = document.getElementById("start");
-  const statusEl = document.getElementById("status");
-  const statusChip = document.getElementById("statusChip");
-  const statusText = document.getElementById("statusText");
-  const controls = document.getElementById("controls");
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+"use strict";
+/* =====================================================================
+   Logik-Labor – Lernaktivität Boolesche Algebra (HTL, 1. Jahrgang)
+   Fortschritt wird im Browser gespeichert (localStorage).
+   ===================================================================== */
 
-  let grid, current, starter = null, over = true, locked = false, history = [];
-  const score = { red: 0, blue: 0 };
-  const cells = [];
-
-  // Build the 6x7 cells once
-  for (let r = 0; r < ROWS; r++) {
-    cells[r] = [];
-    for (let c = 0; c < COLS; c++) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "cell";
-      b.dataset.r = r; b.dataset.c = c;
-      b.setAttribute("aria-label", `Spalte ${c + 1}, Reihe ${ROWS - r}`);
-      b.addEventListener("click", () => play(c));
-      b.addEventListener("mouseenter", () => showGhost(c));
-      b.addEventListener("focus", () => showGhost(c));
-      boardEl.appendChild(b);
-      cells[r][c] = b;
-    }
+/* ---------- Boolesche Ausdrücke: Parser, Auswertung, Darstellung ----------
+   Eingabeschreibweise in den Aufgabendaten:
+   !  = NICHT (¬)    &  = UND (∧)    ^ = Exklusiv-ODER (⊕)    |  = ODER (∨)
+   Rangfolge: NICHT vor UND vor XOR vor ODER. Gleiche Operatoren ohne
+   Klammer werden zu EINEM Gatter mit mehreren Eingängen zusammengefasst. */
+function parse(src){
+  const s = src.replace(/\s+/g,''); let i = 0;
+  const nary = (op, ch, next) => () => { const a=[next()]; while(s[i]===ch){i++; a.push(next());} return a.length>1?{op,c:a}:a[0]; };
+  const atom = () => { const ch=s[i++]; if(ch==='('){const e=orE(); i++; return e;} if(ch==='0'||ch==='1') return {op:'CONST',v:+ch}; return {op:'VAR',n:ch}; };
+  const un = () => { if(s[i]==='!'){i++; return {op:'NOT',c:[un()]};} return atom(); };
+  const andE = nary('AND','&',un), xorE = nary('XOR','^',andE), orE = nary('OR','|',xorE);
+  return orE();
+}
+function ev(n,v){
+  switch(n.op){
+    case 'VAR': return v[n.n];
+    case 'CONST': return n.v;
+    case 'NOT': return 1-ev(n.c[0],v);
+    case 'AND': return n.c.every(k=>ev(k,v)===1)?1:0;
+    case 'OR':  return n.c.some(k=>ev(k,v)===1)?1:0;
+    case 'XOR': return n.c.reduce((s,k)=>s+ev(k,v),0)%2;
   }
-  boardEl.addEventListener("mouseleave", clearGhost);
+}
+function varsOf(n,set=new Set()){ if(n.op==='VAR') set.add(n.n); (n.c||[]).forEach(k=>varsOf(k,set)); return [...set].sort(); }
+const SYM={AND:'∧',OR:'∨',XOR:'⊕'};
+const simple = n => n.op==='VAR'||n.op==='CONST'||n.op==='NOT';
+function fmt(n){
+  if(n.op==='VAR') return n.n;
+  if(n.op==='CONST') return String(n.v);
+  if(n.op==='NOT'){ const k=n.c[0]; return '¬'+(simple(k)?fmt(k):'('+fmt(k)+')'); }
+  return n.c.map(k=>simple(k)?fmt(k):'('+fmt(k)+')').join(' '+SYM[n.op]+' ');
+}
+const pretty = s => s.replace(/!/g,'¬').replace(/&/g,' ∧ ').replace(/\|/g,' ∨ ').replace(/\^/g,' ⊕ ').replace(/\s+/g,' ').replace(/\( /g,'(').replace(/ \)/g,')').trim();
+/* Schrittweise Auswertung (innen nach außen) */
+function trace(n,v,out=[]){
+  if(n.op==='VAR'||n.op==='CONST') return out;
+  n.c.forEach(k=>trace(k,v,out));
+  const sub = n.op==='NOT' ? '¬'+ev(n.c[0],v) : n.c.map(k=>ev(k,v)).join(' '+SYM[n.op]+' ');
+  const line = `<span class="f">${fmt(n)}</span> → ${sub} = <b>${ev(n,v)}</b>`;
+  if(!out.includes(line)) out.push(line);
+  return out;
+}
+function rows(vars){ const r=[]; const n=vars.length; for(let i=0;i<(1<<n);i++){ const o={}; vars.forEach((x,j)=>o[x]=(i>>(n-1-j))&1); r.push(o);} return r; }
+const valsTxt = v => Object.keys(v).map(k=>`${k} = ${v[k]}`).join(', ');
 
-  function emptyGrid() { return Array.from({ length: ROWS }, () => Array(COLS).fill(null)); }
-  function lowestFree(c) { for (let r = ROWS - 1; r >= 0; r--) if (!grid[r][c]) return r; return -1; }
-
-  function render() {
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const cell = cells[r][c];
-      cell.classList.remove("win");
-      cell.classList.toggle("full", !!grid[r][c]);
-      const p = cell.querySelector(".piece:not(.ghost)");
-      if (grid[r][c] && !p) {
-        const el = document.createElement("i");
-        el.className = "piece " + grid[r][c];
-        cell.appendChild(el);
-      } else if (!grid[r][c] && p) p.remove();
-    }
-    boardEl.classList.toggle("over", over);
-  }
-
-  function setStatus(color, html) {
-    statusEl.hidden = false;
-    statusChip.style.background = color ? `var(--${color})` : "var(--line)";
-    statusText.innerHTML = html;
-  }
-
-  function startGame(first) {
-    starter = first;
-    grid = emptyGrid();
-    current = first; over = false; locked = false; history = [];
-    boardEl.querySelectorAll(".piece").forEach(p => p.remove());
-    render();
-    startEl.hidden = true; controls.hidden = false;
-    setStatus(current, `<strong>${NAMES[current]}</strong> ist am Zug`);
-  }
-
-  function showGhost(c) {
-    clearGhost();
-    if (over || locked) return;
-    const r = lowestFree(c);
-    if (r < 0) return;
-    const g = document.createElement("i");
-    g.className = `piece ghost ${current}`;
-    cells[r][c].appendChild(g);
-  }
-  function clearGhost() { boardEl.querySelectorAll(".piece.ghost").forEach(g => g.remove()); }
-
-  function play(c) {
-    if (over || locked) return;
-    const r = lowestFree(c);
-    if (r < 0) return;
-    clearGhost();
-    grid[r][c] = current;
-    history.push({ r, c });
-    const piece = document.createElement("i");
-    piece.className = `piece ${current}`;
-    if (!reduceMotion) {
-      piece.classList.add("drop");
-      piece.style.setProperty("--from", `${-(r + 1) * 112}%`);
-      piece.style.setProperty("--dur", `${220 + r * 45}ms`);
-    }
-    cells[r][c].appendChild(piece);
-    cells[r][c].classList.add("full");
-
-    const line = findWin(r, c, current);
-    if (line) {
-      over = true;
-      score[current]++;
-      updateScore();
-      line.forEach(([wr, wc]) => cells[wr][wc].classList.add("win"));
-      boardEl.classList.add("over");
-      setStatus(current, `<strong>${NAMES[current]}</strong> gewinnt mit vier in einer Reihe!`);
+/* ---------- Schaltplan (Symbole nach IEC 60617 / DIN EN 60617) ---------- */
+const GSYM={AND:'&',OR:'≥1',XOR:'=1',NOT:'1'};
+function circuitSVG(expr, vals, showInner, noVals){
+  const t = parse(expr);
+  const colW=112, rowH=52, padX=72, gw=46, top=30;
+  let leaves=0;
+  (function lay(n){
+    if(n.op==='VAR'||n.op==='CONST'){ n.h=0; n.y=top+leaves++*rowH; return; }
+    n.c.forEach(lay); n.h=1+Math.max(...n.c.map(k=>k.h));
+    n.y=(n.c[0].y+n.c[n.c.length-1].y)/2;
+  })(t);
+  const H=t.h, W=padX+H*colW+90, Ht=top+(leaves-1)*rowH+top+6;
+  const col = val => val===1?'var(--one)':'var(--zero)';
+  let w='', g='', lab='';
+  const outX = n => (n.op==='VAR'||n.op==='CONST') ? padX : padX+n.h*colW-gw+gw+(n.op==='NOT'?10:0);
+  (function draw(n){
+    if(n.op==='VAR'||n.op==='CONST'){
+      const val=ev(n,vals);
+      lab+=`<text x="${padX-10}" y="${n.y+5}" text-anchor="end" font-family="var(--mono)" font-size="15" font-weight="700">${noVals?n.n:(n.op==='VAR'?n.n+' = ':'')+`<tspan fill="${val?'#d9480f':'#495167'}">${val}</tspan>`}</text>`;
       return;
     }
-    if (history.length === ROWS * COLS) {
-      over = true;
-      boardEl.classList.add("over");
-      setStatus(null, "<strong>Unentschieden</strong> – das Spielfeld ist voll.");
-      return;
-    }
-    current = current === "red" ? "blue" : "red";
-    setStatus(current, `<strong>${NAMES[current]}</strong> ist am Zug`);
-    // brief lock so the drop animation finishes before the next click
-    if (!reduceMotion) {
-      locked = true; boardEl.classList.add("locked");
-      setTimeout(() => { locked = false; boardEl.classList.remove("locked"); }, 220 + r * 45);
-    }
-  }
+    const k=n.c.length, gh=Math.max(40,k*22+8), gx=padX+n.h*colW-gw, gy=n.y-gh/2;
+    n.c.forEach((ch,j)=>{
+      draw(ch);
+      const py=gy+(j+1)*gh/(k+1), x1=outX(ch), mx=gx-16;
+      const val=ev(ch,vals), known = !noVals && (showInner || ch.op==='VAR' || ch.op==='CONST');
+      const c = known?col(val):'#6b7385';
+      w+=`<polyline points="${x1},${ch.y} ${mx},${ch.y} ${mx},${py} ${gx},${py}" fill="none" stroke="${c}" stroke-width="${known&&val?3.2:2.2}"/>`;
+      if(showInner && !(ch.op==='VAR'||ch.op==='CONST')) w+=`<text x="${x1+6}" y="${ch.y-6}" font-size="13" font-weight="700" fill="${val?'#d9480f':'#495167'}">${val}</text>`;
+    });
+    g+=`<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="3" fill="#fff" stroke="#1b2333" stroke-width="2"/>`;
+    g+=`<text x="${gx+gw/2}" y="${gy+19}" text-anchor="middle" font-size="15" font-weight="700" font-family="var(--font)">${GSYM[n.op]}</text>`;
+    if(n.op==='NOT') g+=`<circle cx="${gx+gw+5}" cy="${n.y}" r="5" fill="#fff" stroke="#1b2333" stroke-width="2"/>`;
+  })(t);
+  const yv=ev(t,vals), ox=outX(t);
+  const yLbl = noVals ? '' : showInner ? `<tspan fill="${yv?'#d9480f':'#495167'}">${yv}</tspan>` : '?';
+  w+=`<line x1="${ox}" y1="${t.y}" x2="${ox+34}" y2="${t.y}" stroke="${showInner?col(yv):'#6b7385'}" stroke-width="${showInner&&yv?3.2:2.2}"/>`;
+  lab+=`<text x="${ox+40}" y="${t.y+5}" font-family="var(--mono)" font-size="15" font-weight="700">Y${noVals?'':' = '+yLbl}</text>`;
+  return `<div class="svgwrap"><svg viewBox="0 0 ${W+30} ${Ht}" width="${W+30}" height="${Ht}" role="img" aria-label="Schaltplan ${fmt(t)}">${w}${g}${lab}</svg></div>`;
+}
 
-  function findWin(r, c, color) {
-    const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
-    for (const [dr, dc] of dirs) {
-      const line = [[r, c]];
-      for (const s of [1, -1]) {
-        let rr = r + dr * s, cc = c + dc * s;
-        while (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && grid[rr][cc] === color) {
-          line.push([rr, cc]); rr += dr * s; cc += dc * s;
-        }
-      }
-      if (line.length >= 4) return line;
-    }
-    return null;
-  }
-
-  function undo() {
-    if (!history.length || locked) return;
-    const last = history.pop();
-    const color = grid[last.r][last.c];
-    if (over && findWin(last.r, last.c, color)) { score[color]--; updateScore(); }
-    grid[last.r][last.c] = null;
-    current = color; over = false;
-    render();
-    setStatus(current, `<strong>${NAMES[current]}</strong> ist am Zug`);
-  }
-
-  function updateScore() {
-    document.getElementById("scoreRed").textContent = score.red;
-    document.getElementById("scoreBlue").textContent = score.blue;
-  }
-
-  document.getElementById("startRed").addEventListener("click", () => startGame("red"));
-  document.getElementById("startBlue").addEventListener("click", () => startGame("blue"));
-  document.getElementById("again").addEventListener("click", () => {
-    // next round: the other colour starts
-    startGame(starter === "red" ? "blue" : "red");
-  });
-  document.getElementById("undo").addEventListener("click", undo);
-  document.getElementById("reset").addEventListener("click", () => {
-    over = true; grid = emptyGrid(); history = [];
-    boardEl.querySelectorAll(".piece").forEach(p => p.remove());
-    render();
-    startEl.hidden = false; controls.hidden = true; statusEl.hidden = true;
-  });
-
-  grid = emptyGrid();
+/* ---------- Interaktives Labor: Schalter umlegen, Lampe beobachten ---------- */
+let labId=0;
+function labHTML(expr, title){
+  const id='lab'+(labId++);
+  setTimeout(()=>initLab(id,expr),0);
+  return `<div class="lab" id="${id}"><div class="lt">🔬 Labor: ${title||pretty(expr)}</div><div class="muted" style="font-size:.9rem">Vermute zuerst, ob die Lampe leuchtet. Lege dann die Schalter um und überprüfe deine Vermutung.</div><div class="body"></div></div>`;
+}
+function initLab(id,expr){
+  const el=document.getElementById(id); if(!el) return;
+  const t=parse(expr), vs=varsOf(t), v={}; vs.forEach(x=>v[x]=0);
+  const render=()=>{
+    const y=ev(t,v);
+    let tbl=`<table class="tt"><tr>${vs.map(x=>`<th>${x}</th>`).join('')}<th>${fmt(t)}</th></tr>`;
+    rows(vs).forEach(r=>{ const cur=vs.every(x=>r[x]===v[x]); tbl+=`<tr class="${cur?'cur':''}">${vs.map(x=>`<td>${r[x]}</td>`).join('')}<td class="y">${ev(t,r)}</td></tr>`; });
+    tbl+='</table>';
+    el.querySelector('.body').innerHTML =
+      `<div class="row" style="margin:8px 0">${vs.map(x=>`<button class="sw ${v[x]?'on':''}" data-v="${x}">${x} = ${v[x]} ${v[x]?'(wahr)':'(falsch)'}</button>`).join('')}
+        <span class="lamp ${y?'on':''}"><i></i>Y = ${y} ${y?'– Lampe an':'– Lampe aus'}</span></div>
+       ${circuitSVG(expr,v,true)}
+       <details><summary>Wahrheitstabelle anzeigen (aktuelle Zeile markiert)</summary>${tbl}</details>`;
+    el.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{v[b.dataset.v]^=1; const open=el.querySelector('details').open; render(); el.querySelector('details').open=open;});
+  };
   render();
-})();
+}
+
+/* ============================ LEVELS ============================ */
+const LEVELS = [
+{ id:'L1', no:'Level 1', title:'Lampe an – Lampe aus', sub:'0 und 1 als Wahrheitswerte, NICHT-Gatter', badge:'💡 Lichtschalter',
+  theory:()=>`
+  <p>In der Booleschen Algebra (benannt nach George Boole, 1854) gibt es nur <b>zwei Werte</b>:</p>
+  <div class="def"><b>1</b> bedeutet <b>wahr</b> (Lampe an, Strom fließt).<br><b>0</b> bedeutet <b>falsch</b> (Lampe aus, kein Strom).</div>
+  <div class="warn"><b>Achtung, typischer Fehler</b>0 heißt nicht „kein Wert“ oder „leer“. 0 ist genauso ein Wert wie 1, nämlich <i>falsch</i>. Und 0 und 1 sind hier keine Zahlen zum Rechnen, sondern Wahrheitswerte.</div>
+  <p>Ein <b>Gatter</b> ist eine <b>Funktion</b>: Es bekommt Eingänge (A, B, …) und berechnet daraus genau einen Ausgang Y. Du kannst dir ein Gatter wie eine Blackbox vorstellen. Was innen passiert, beschreibt die <b>Wahrheitstabelle</b>.</p>
+  <p>Das einfachste Gatter ist <b>NICHT</b> (Negation, Schreibweise <span class="f">¬A</span>). Es kehrt den Wert um: aus 1 wird 0, aus 0 wird 1. Im Schaltplan ist es ein Kästchen mit „1“ und einem kleinen <b>Kreis am Ausgang</b>. Der Kreis bedeutet immer „umkehren“.</p>
+  ${labHTML('!A','NICHT-Gatter (¬A)')}
+  <div class="warn"><b>Doppelte Verneinung</b>Im Alltag verstärkt „Ich hab nicht nichts gemacht“ oft die Aussage. In der Logik heben sich zwei Verneinungen auf: <span class="f">¬¬A = A</span>.</div>
+  ${labHTML('!!A','Doppelte Verneinung (¬¬A)')}`,
+  tasks:[
+    {type:'mc', q:'Ein Eingang hat den Wert 0. Was bedeutet das?', opts:[
+      {t:'Der Eingang ist falsch (Lampe aus, kein Strom).', ok:1, fb:'Genau: 0 ist der Wahrheitswert „falsch“.'},
+      {t:'Der Eingang hat keinen Wert.', fb:'0 ist ein richtiger Wert, nämlich „falsch“. „Kein Wert“ gibt es in der Booleschen Algebra nicht.'},
+      {t:'Es ist die Zahl null, mit der man ganz normal rechnen kann.', fb:'0 und 1 sind hier Wahrheitswerte und keine Zahlen. Mit ihnen rechnet man nach eigenen Regeln.'}]},
+    {type:'gate', expr:'!A', vals:{A:1}},
+    {type:'gate', expr:'!A', vals:{A:0}},
+    {type:'gate', expr:'!!A', vals:{A:0}, fv:'Zwei Verneinungen heben sich auf: ¬¬A = A. Sie verstärken sich nicht wie im Alltag („nicht nichts“).'},
+    {type:'mc', q:'Was ist ein Logikgatter?', opts:[
+      {t:'Eine Funktion, die aus den Werten der Eingänge genau einen Ausgangswert berechnet.', ok:1, fb:'Richtig. Darum kann man jedes Gatter vollständig mit einer Wahrheitstabelle beschreiben.'},
+      {t:'Ein mechanischer Schalter, den man mit der Hand umlegt.', fb:'Die Schalter sind die Eingänge. Das Gatter selbst ist eine Funktion, die aus den Eingängen den Ausgang berechnet.'},
+      {t:'Ein Kabel, das den Strom unverändert weiterleitet.', fb:'Ein Kabel ändert nichts. Ein Gatter verknüpft Eingänge und berechnet daraus einen neuen Wert.'}]}
+  ]},
+
+{ id:'L2', no:'Level 2', title:'UND – beide müssen', sub:'UND-Gatter, Reihenschaltung, Alltagssprache', badge:'🔗 Reihenschalter',
+  theory:()=>`
+  <div class="def"><b>UND</b> (Konjunktion, <span class="f">A ∧ B</span>): Der Ausgang ist <b>nur dann 1</b>, wenn <b>alle</b> Eingänge 1 sind.</div>
+  <table class="tt"><tr><th>A</th><th>B</th><th>A ∧ B</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td><b>1</b></td></tr></table>
+  <p>Als Stromkreis ist UND eine <b>Reihenschaltung</b>: zwei Schalter hintereinander. Die Lampe leuchtet nur, wenn Schalter A <b>und</b> Schalter B geschlossen sind. Das Schaltzeichen ist ein Kästchen mit <b>&amp;</b>.</p>
+  ${labHTML('A&B','UND-Gatter (A ∧ B)')}
+  <div class="warn"><b>Achtung, Alltagssprache</b>„Alle Schüler aus der 1A <i>und</i> der 1B gehen auf Skikurs.“ Niemand ist in beiden Klassen gleichzeitig. Gemeint ist: Ein Schüler fährt mit, wenn er in der 1A <b>oder</b> in der 1B ist. Prüfe solche Sätze immer mit der Wahrheitstabelle.</div>
+  <p>Ein UND-Gatter kann auch <b>mehr als zwei Eingänge</b> haben. Dann müssen alle Eingänge 1 sein.</p>
+  ${labHTML('A&B&C','UND-Gatter mit drei Eingängen')}`,
+  tasks:[
+    {type:'gate', expr:'A&B', vals:{A:1,B:0}},
+    {type:'gate', expr:'A&B', vals:{A:1,B:1}},
+    {type:'gate', expr:'A&B&C', vals:{A:1,B:1,C:0}},
+    {type:'mc', q:'Welche Schaltung mit zwei Schaltern und einer Lampe entspricht dem UND-Gatter?', opts:[
+      {t:'Reihenschaltung: die Schalter liegen hintereinander.', ok:1, fb:'Richtig. Der Strom muss durch beide Schalter, also müssen beide geschlossen (1) sein.'},
+      {t:'Parallelschaltung: die Schalter liegen nebeneinander.', fb:'Bei der Parallelschaltung reicht ein geschlossener Schalter. Das ist ODER. UND ist die Reihenschaltung.'}]},
+    {type:'mc', q:'„Alle Schüler aus der 1A und der 1B dürfen in den Turnsaal.“ Wann darf ein bestimmter Schüler in den Turnsaal? (A: „ist in der 1A“, B: „ist in der 1B“)', opts:[
+      {t:'Wenn A ∨ B wahr ist (er ist in der 1A oder in der 1B).', ok:1, fb:'Richtig. Das sprachliche „und“ meint hier logisch ODER.'},
+      {t:'Wenn A ∧ B wahr ist (er ist in der 1A und in der 1B).', fb:'A ∧ B wäre nur wahr, wenn jemand in beiden Klassen gleichzeitig ist. Das „und“ aus der Alltagssprache meint hier logisch ODER.'}]},
+    {type:'gate', expr:'A&!B', vals:{A:1,B:0}}
+  ]},
+
+{ id:'L3', no:'Level 3', title:'ODER und Exklusiv-ODER', sub:'ODER, XOR, Parallelschaltung, + und ·', badge:'🔀 Weichensteller',
+  theory:()=>`
+  <div class="def"><b>ODER</b> (Disjunktion, <span class="f">A ∨ B</span>): Der Ausgang ist 1, wenn <b>mindestens ein</b> Eingang 1 ist, <b>auch wenn beide</b> 1 sind.</div>
+  <p>Als Stromkreis ist ODER eine <b>Parallelschaltung</b>. Das Schaltzeichen ist ein Kästchen mit <b>≥1</b> („mindestens einer“).</p>
+  ${labHTML('A|B','ODER-Gatter (A ∨ B)')}
+  <div class="warn"><b>Achtung, Alltagssprache</b>„Möchtest du Kaffee oder Tee?“ meint im Alltag meistens <i>entweder … oder</i>, also nicht beides. Das logische ODER erlaubt aber beides. Für „entweder … oder“ gibt es ein eigenes Gatter.</div>
+  <div class="def"><b>Exklusiv-ODER</b> (XOR, Antivalenz, <span class="f">A ⊕ B</span>): Der Ausgang ist 1, wenn eine <b>ungerade Anzahl</b> von Eingängen 1 ist. Bei zwei Eingängen heißt das: genau einer. Schaltzeichen: <b>=1</b>.</div>
+  ${labHTML('A^B','Exklusiv-ODER (A ⊕ B)')}
+  <div class="warn"><b>XOR mit drei Eingängen</b>Hier heißt es <b>nicht</b> „genau einer ist 1“, sondern „eine <b>ungerade Anzahl</b> ist 1“. Teste den Fall A = B = C = 1!</div>
+  ${labHTML('A^B^C','XOR mit drei Eingängen')}
+  <h3>Andere Schreibweise: + und ·</h3>
+  <p>In der Technik schreibt man oft <span class="f">A · B</span> für UND und <span class="f">A + B</span> für ODER. Das ist <b>kein Rechnen mit Zahlen</b>: <span class="f">1 + 1 = 1</span>, weil „wahr ODER wahr“ wahr ist. Nicht verwechseln mit der normalen Addition (1 + 1 = 2) und der Binäraddition (1 + 1 = 10).</p>`,
+  tasks:[
+    {type:'gate', expr:'A|B', vals:{A:1,B:1}, fv:'Das logische ODER ist auch bei A = 1 und B = 1 wahr. Das „entweder … oder“ aus der Alltagssprache ist das Exklusiv-ODER (XOR).'},
+    {type:'gate', expr:'A|B', vals:{A:0,B:0}},
+    {type:'gate', expr:'A^B', vals:{A:1,B:1}, fv:'XOR ist 1 bei einer ungeraden Anzahl von Einsen. Zwei Einsen sind eine gerade Anzahl, also 0.'},
+    {type:'gate', expr:'A^B^C', vals:{A:1,B:1,C:1}, fv:'XOR mit drei Eingängen bedeutet nicht „genau einer ist 1“, sondern „ungerade Anzahl ist 1“. Drei Einsen sind ungerade, also 1.'},
+    {type:'mc', q:'Kellnerin: „Zum Menü gibt es Suppe oder Salat.“ Gemeint ist: Man bekommt eines davon, aber nicht beides. Welche Verknüpfung passt?', opts:[
+      {t:'Exklusiv-ODER (A ⊕ B)', ok:1, fb:'Richtig. „Entweder … oder“ schließt den Fall „beides“ aus.'},
+      {t:'ODER (A ∨ B)', fb:'Das logische ODER erlaubt auch beides (A = 1, B = 1 ergibt 1). Hier ist „entweder … oder“ gemeint, also XOR.'},
+      {t:'UND (A ∧ B)', fb:'UND würde bedeuten: Man bekommt Suppe und Salat. Das ist hier ausgeschlossen.'}]},
+    {type:'mc', q:'In der Schreibweise mit + steht + für ODER. Was ergibt 1 + 1 in der Booleschen Algebra?', opts:[
+      {t:'1', ok:1, fb:'Richtig: wahr ODER wahr ist wahr.'},
+      {t:'2', fb:'Das ist die normale Addition. In der Booleschen Algebra gibt es nur 0 und 1, und + bedeutet ODER: 1 ∨ 1 = 1.'},
+      {t:'10', fb:'Das ist die Binäraddition (Dualzahlen). In der Booleschen Algebra bedeutet + aber ODER: 1 ∨ 1 = 1.'}]}
+  ]},
+
+{ id:'L4', no:'Level 4', title:'Schaltnetze', sub:'Gatter zusammenstecken, Ergebnis berechnen', badge:'🧩 Schaltnetz-Bauer',
+  theory:()=>`
+  <p>Gatter kann man <b>verbinden</b>: Der Ausgang eines Gatters wird zum Eingang des nächsten Gatters. So entsteht ein <b>Schaltnetz</b>.</p>
+  <div class="legend">
+   <div>${miniGate('AND')} UND (&amp;)</div><div>${miniGate('OR')} ODER (≥1)</div><div>${miniGate('XOR')} Exklusiv-ODER (=1)</div><div>${miniGate('NOT')} NICHT (1 mit Kreis)</div>
+  </div>
+  <div class="def"><b>Vorgehen:</b> Arbeite von <b>links nach rechts</b>. Berechne zuerst die Gatter, deren Eingänge du schon kennst, und schreib dir die Zwischenergebnisse auf die Leitungen. Erst am Schluss bestimmst du Y.</div>
+  ${labHTML('(A&B)|!C','Schaltnetz (A ∧ B) ∨ ¬C')}
+  <p>Jedes Schaltnetz entspricht einem <b>Ausdruck</b>. Das Schaltnetz oben ist <span class="f">(A ∧ B) ∨ ¬C</span>.</p>`,
+  tasks:[
+    {type:'gate', expr:'(A&B)|C', vals:{A:1,B:0,C:1}},
+    {type:'gate', expr:'!(A|B)', vals:{A:0,B:1}},
+    {type:'gate', expr:'(A|B)&!C', vals:{A:0,B:1,C:0}},
+    {type:'gate', expr:'(A^B)&(B|C)', vals:{A:1,B:1,C:0}},
+    {type:'mc', q:'Welcher Ausdruck gehört zu diesem Schaltnetz?', svg:'!(A&B)|C', opts:[
+      {t:'¬(A ∧ B) ∨ C', ok:1, fb:'Richtig. Zuerst UND, dann NICHT auf das Ergebnis, dann ODER mit C.'},
+      {t:'(¬A ∧ B) ∨ C', fb:'Das NICHT-Gatter sitzt hinter dem UND-Gatter. Es verneint also das Ergebnis von A ∧ B und nicht nur A.'},
+      {t:'¬(A ∧ B ∨ C)', fb:'Das NICHT-Gatter sitzt vor dem ODER-Gatter. Verneint wird nur A ∧ B, nicht der ganze Ausdruck.'}]},
+    {type:'gate', expr:'((A&B)|(!A&C))^B', vals:{A:0,B:1,C:1}}
+  ]},
+
+{ id:'L5', no:'Level 5', title:'Wahrheitstabellen', sub:'2ⁿ Zeilen, systematisch ausfüllen', badge:'📋 Tabellen-Profi',
+  theory:()=>`
+  <p>Eine <b>Wahrheitstabelle</b> zeigt für <b>jede mögliche Belegung</b> der Eingänge den Ausgang. Damit beschreibt sie ein Gatter oder Schaltnetz vollständig.</p>
+  <div class="def">Bei <b>n</b> Variablen gibt es <b>2ⁿ</b> Zeilen, weil jede Variable 2 Werte haben kann: 2 · 2 · … · 2.<br>1 Variable: 2 Zeilen · 2 Variablen: 4 Zeilen · 3 Variablen: 8 Zeilen</div>
+  <p>Damit keine Zeile fehlt oder doppelt vorkommt, <b>zählst du wie mit Dualzahlen</b>: 000, 001, 010, 011, 100, 101, 110, 111.</p>
+  <table class="tt"><tr><th>Zeile</th><th>A</th><th>B</th><th>C</th></tr>${rows(['A','B','C']).map((r,i)=>`<tr><td>${i}</td><td>${r.A}</td><td>${r.B}</td><td>${r.C}</td></tr>`).join('')}</table>
+  <div class="def"><b>Tipp für längere Ausdrücke:</b> Rechne Hilfsspalten (z. B. erst <span class="f">A ∨ B</span>, dann das Ergebnis mit C) auf einem Zettel mit.</div>
+  ${labHTML('(A|B)&C','(A ∨ B) ∧ C')}`,
+  tasks:[
+    {type:'mc', q:'Wie viele Zeilen hat die Wahrheitstabelle eines Ausdrucks mit 3 Variablen?', opts:[
+      {t:'8', ok:1, fb:'Richtig: 2³ = 8.'},
+      {t:'6', fb:'Es ist nicht 2 · 3, sondern 2 · 2 · 2 = 2³ = 8. Jede Variable verdoppelt die Anzahl der Zeilen.'},
+      {t:'9', fb:'Es ist nicht 3², sondern 2³ = 8. Die Basis ist 2, weil jede Variable nur zwei Werte (0 und 1) hat.'},
+      {t:'3', fb:'Jede Variable kann 0 oder 1 sein, und alle Kombinationen müssen vorkommen: 2³ = 8 Zeilen.'}]},
+    {type:'table', expr:'A&!B'},
+    {type:'table', expr:'A^B'},
+    {type:'mc', q:'Eine Wahrheitstabelle für 4 Variablen hat 16 Zeilen. Lisa hat nur 12 Zeilen geschrieben. Was ist der sicherste Weg, damit keine Zeile fehlt?', opts:[
+      {t:'Die Belegungen wie Dualzahlen von 0000 bis 1111 hochzählen.', ok:1, fb:'Richtig. So kommt jede Belegung genau einmal vor.'},
+      {t:'So lange Zeilen ausprobieren, bis einem keine neue mehr einfällt.', fb:'Unsystematisch werden leicht Zeilen vergessen oder doppelt geschrieben. Hochzählen wie Dualzahlen ist sicher.'},
+      {t:'Nur die Zeilen schreiben, in denen der Ausgang 1 ist.', fb:'Eine Wahrheitstabelle enthält alle 2ⁿ Belegungen, auch die mit Ausgang 0.'}]},
+    {type:'table', expr:'(A|B)&C'}
+  ]},
+
+{ id:'L6', no:'Level 6', title:'Klammern und Rangfolge', sub:'¬ vor ∧ vor ∨, Reichweite der Negation', badge:'🎯 Klammer-Detektiv',
+  theory:()=>`
+  <p>Ohne Klammern gilt eine feste <b>Rangfolge</b>, ähnlich wie „Punkt vor Strich“:</p>
+  <div class="def"><b>1. NICHT (¬)</b> &nbsp;→&nbsp; <b>2. UND (∧)</b> &nbsp;→&nbsp; <b>3. ODER (∨)</b><br>Klammern werden immer zuerst ausgewertet.</div>
+  <div class="warn"><b>Nicht einfach von links nach rechts!</b><span class="f">1 ∨ 0 ∧ 0</span> bedeutet <span class="f">1 ∨ (0 ∧ 0)</span> = 1 ∨ 0 = <b>1</b>, und nicht (1 ∨ 0) ∧ 0 = 0.</div>
+  <div class="warn"><b>Reichweite der Negation</b>Das ¬ gilt nur für das, was <b>direkt dahinter</b> steht:<br><span class="f">¬A ∧ B</span> bedeutet <span class="f">(¬A) ∧ B</span>.<br><span class="f">¬(A ∧ B)</span> verneint das ganze UND.</div>
+  <p>Vergleiche beide Ausdrücke im Labor. Bei welcher Belegung unterscheiden sie sich?</p>
+  ${labHTML('!A&B','¬A ∧ B')}
+  ${labHTML('!(A&B)','¬(A ∧ B)')}
+  <p><b>Tipp:</b> Setze am Anfang lieber eine Klammer zu viel als eine zu wenig.</p>`,
+  tasks:[
+    {type:'expr', expr:'1|0&0', vals:{}, fv:'UND wird vor ODER ausgewertet, nicht einfach von links nach rechts: 1 ∨ (0 ∧ 0).'},
+    {type:'expr', expr:'!A&B', vals:{A:0,B:0}, fv:'Das ¬ gilt nur für A: (¬A) ∧ B. Es verneint nicht das ganze UND.'},
+    {type:'expr', expr:'!(A&B)', vals:{A:0,B:0}, fv:'Hier verneint ¬ wegen der Klammer das ganze UND: zuerst A ∧ B, dann umkehren.'},
+    {type:'mc', q:'Welche Klammerung bedeutet A ∨ B ∧ C?', opts:[
+      {t:'A ∨ (B ∧ C)', ok:1, fb:'Richtig: UND bindet stärker als ODER.'},
+      {t:'(A ∨ B) ∧ C', fb:'So wäre es, wenn man stur von links nach rechts liest. UND wird aber vor ODER ausgewertet.'}]},
+    {type:'expr', expr:'A|!B&C', vals:{A:0,B:0,C:1}},
+    {type:'expr', expr:'!(A|B)&C', vals:{A:0,B:1,C:1}}
+  ]},
+
+{ id:'L7', no:'Level 7', title:'Fehlerjagd: Rechengesetze', sub:'De Morgan, Absorption, Distributivgesetz', badge:'🕵️ Fehlerjäger',
+  theory:()=>`
+  <p>Mit <b>Rechengesetzen</b> kann man Ausdrücke vereinfachen. Achtung: Viele Regeln aus der normalen Algebra gelten hier <b>nicht</b>. Dafür gibt es neue.</p>
+  <table class="tt" style="font-size:.95rem"><tr><th>Gesetz</th><th>UND-Form</th><th>ODER-Form</th></tr>
+   <tr><td>Idempotenz</td><td>A ∧ A = A</td><td>A ∨ A = A</td></tr>
+   <tr><td>De Morgan</td><td>¬(A ∧ B) = ¬A ∨ ¬B</td><td>¬(A ∨ B) = ¬A ∧ ¬B</td></tr>
+   <tr><td>Absorption</td><td>A ∧ (A ∨ B) = A</td><td>A ∨ (A ∧ B) = A</td></tr>
+   <tr><td>Distributiv</td><td>A ∧ (B ∨ C) = (A ∧ B) ∨ (A ∧ C)</td><td>A ∨ (B ∧ C) = (A ∨ B) ∧ (A ∨ C)</td></tr></table>
+  <div class="warn"><b>De Morgan: Operator mitdrehen!</b>Wenn du die Negation in die Klammer hineinziehst, wird aus ∧ ein ∨ und aus ∨ ein ∧. Alltagsbeispiel: „Es ist nicht so, dass es regnet <i>und</i> kalt ist“ heißt: Es regnet nicht <i>oder</i> es ist nicht kalt.</div>
+  <div class="warn"><b>Kein A² und kein 2A</b>A ∧ A ist nicht A², und A ∨ A ist nicht 2A. Es gibt nur 0 und 1, beide Ausdrücke ergeben einfach A.</div>
+  <div class="def"><b>Dein Prüfwerkzeug: die Wahrheitstabelle.</b> Zwei Ausdrücke sind genau dann gleich, wenn sie in <b>jeder</b> Zeile denselben Wert haben. Eine einzige abweichende Zeile genügt als Gegenbeispiel.</div>
+  <p>In diesem Level bekommst du Umformungen von Mitschülern. Manche stimmen, manche nicht. Finde die Fehler!</p>`,
+  tasks:[
+    {type:'law', l:'!(A&B)', r:'!A&!B', who:'Max', fb:'Bei De Morgan muss der Operator mitgedreht werden: ¬(A ∧ B) = ¬A ∨ ¬B.'},
+    {type:'law', l:'!(A|B)', r:'!A&!B', who:'Sara', fb:'Das ist die ODER-Form von De Morgan: Negation hineinziehen und ∨ zu ∧ machen.'},
+    {type:'law', l:'A|(A&B)', r:'B', who:'Jonas', fb:'Absorption: A ∨ (A ∧ B) = A, nicht B. Kontrolle durch Einsetzen: A = 1, B = 0 ergibt links 1, rechts 0.'},
+    {type:'mc', q:'Emre schreibt: A ∨ A = 2A. Was ist richtig?', opts:[
+      {t:'A ∨ A = A', ok:1, fb:'Richtig (Idempotenzgesetz): 0 ∨ 0 = 0 und 1 ∨ 1 = 1.'},
+      {t:'A ∨ A = 2A', fb:'Das ist eine Regel aus der normalen Algebra. Es gibt nur die Werte 0 und 1: 1 ∨ 1 = 1, also A ∨ A = A.'},
+      {t:'A ∨ A = 1', fb:'Setze A = 0 ein: 0 ∨ 0 = 0. Also gilt A ∨ A = A.'}]},
+    {type:'law', l:'A|(B&C)', r:'(A|B)&(A|C)', who:'Mia', fb:'Überraschung: In der Booleschen Algebra gilt das Distributivgesetz in beide Richtungen, auch ODER über UND.'},
+    {type:'law', l:'A&A', r:'A', who:'Tobias', fb:'Idempotenz: A ∧ A = A. Mit A² hat das nichts zu tun.'}
+  ]},
+
+{ id:'L8', no:'Bonuslevel', title:'Wenn … dann', sub:'Implikation und Äquivalenz (freiwillig)', badge:'🧠 Logik-Philosoph', bonus:true,
+  theory:()=>`
+  <div class="def"><b>Implikation</b> (<span class="f">A → B</span>, „wenn A, dann B“): Sie ist <b>nur dann falsch</b>, wenn A = 1 und B = 0 ist.</div>
+  <div class="def"><b>Äquivalenz</b> (<span class="f">A ↔ B</span>, „A genau dann, wenn B“): Sie ist 1, wenn A und B <b>gleich</b> sind.</div>
+  <table class="tt"><tr><th>A</th><th>B</th><th>A → B</th><th>A ↔ B</th></tr>
+   <tr><td>0</td><td>0</td><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td><td class="diff">1</td><td class="diff">0</td></tr>
+   <tr><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td>1</td><td>1</td></tr></table>
+  <p>Der Unterschied liegt in der markierten Zeile A = 0, B = 1.</p>
+  <div class="warn"><b>Das Versprechen</b>Deine Mutter sagt: „Wenn du lernst, bekommst du einen Einser.“ Das Versprechen ist <b>nur gebrochen</b>, wenn du gelernt hast und trotzdem keinen Einser bekommst. Hast du nicht gelernt, ist das Versprechen nicht gebrochen, egal welche Note kommt.</div>
+  <div class="warn"><b>Keine Ursache nötig, nicht umkehrbar</b>A → B behauptet keinen Zusammenhang, es zählt nur die Wahrheitstabelle. Und A → B ist nicht dasselbe wie B → A: „Wenn es regnet, ist die Straße nass“ stimmt. „Wenn die Straße nass ist, regnet es“ stimmt nicht (Straßenreinigung).</div>
+  <p>Übrigens: <span class="f">A → B</span> ist gleichwertig mit <span class="f">¬A ∨ B</span>. Probiere es aus:</p>
+  ${labHTML('!A|B','A → B als ¬A ∨ B')}`,
+  tasks:[
+    {type:'mc', q:'A = 0, B = 1. Welchen Wert hat A → B?', opts:[
+      {t:'1', ok:1, fb:'Richtig. Wenn die Voraussetzung A falsch ist, ist die Implikation immer wahr.'},
+      {t:'0', fb:'Die Implikation ist nur bei A = 1 und B = 0 falsch. Bei falscher Voraussetzung (A = 0) ist sie wahr: Das Versprechen wurde nicht gebrochen.'}]},
+    {type:'mc', q:'A = 0, B = 0. Welchen Wert hat A → B?', opts:[
+      {t:'1', ok:1, fb:'Richtig. Nicht gelernt, kein Einser: Das Versprechen ist nicht gebrochen.'},
+      {t:'0', fb:'Bei falscher Voraussetzung (A = 0) ist die Implikation wahr. Nur A = 1 und B = 0 ergibt 0.'}]},
+    {type:'mc', q:'„Wenn 2 + 2 = 4 ist, dann ist Wien die Hauptstadt von Österreich.“ Ist diese Implikation wahr?', opts:[
+      {t:'Ja, denn A = 1 und B = 1.', ok:1, fb:'Richtig. Ein Zusammenhang zwischen A und B ist nicht nötig. Es zählt nur die Wahrheitstabelle.'},
+      {t:'Nein, denn 2 + 2 = 4 ist nicht die Ursache dafür, dass Wien die Hauptstadt ist.', fb:'Die Implikation verlangt keine Ursache. 1 → 1 ergibt laut Wahrheitstabelle 1.'}]},
+    {type:'mc', q:'„Wenn es regnet, ist die Straße nass“ ist wahr. Folgt daraus: „Wenn die Straße nass ist, regnet es“?', opts:[
+      {t:'Nein, die Implikation darf man nicht umdrehen.', ok:1, fb:'Richtig. Die Straße kann auch durch die Straßenreinigung nass sein. A → B ist nicht dasselbe wie B → A.'},
+      {t:'Ja, das ist dieselbe Aussage.', fb:'A → B und B → A sind verschieden. Gegenbeispiel: Straßenreinigung. Die Straße ist nass (B = 1), es regnet aber nicht (A = 0).'}]},
+    {type:'mc', q:'In welcher Zeile unterscheiden sich A → B und A ↔ B?', opts:[
+      {t:'A = 0, B = 1', ok:1, fb:'Richtig: A → B ergibt 1, A ↔ B ergibt 0.'},
+      {t:'A = 1, B = 0', fb:'Hier sind beide 0. Der Unterschied liegt bei A = 0, B = 1.'},
+      {t:'A = 0, B = 0', fb:'Hier sind beide 1. Der Unterschied liegt bei A = 0, B = 1.'}]}
+  ]}
+];
+function miniGate(op){
+  const s=GSYM[op];
+  return `<svg width="70" height="34" viewBox="0 0 70 34"><line x1="2" y1="11" x2="18" y2="11" stroke="#1b2333" stroke-width="2"/>${op!=='NOT'?'<line x1="2" y1="23" x2="18" y2="23" stroke="#1b2333" stroke-width="2"/>':''}<rect x="18" y="2" width="30" height="30" rx="2" fill="#fff" stroke="#1b2333" stroke-width="2"/><text x="33" y="20" text-anchor="middle" font-size="12" font-weight="700">${s}</text>${op==='NOT'?'<circle cx="52" cy="17" r="4" fill="#fff" stroke="#1b2333" stroke-width="2"/><line x1="56" y1="17" x2="68" y2="17" stroke="#1b2333" stroke-width="2"/>':'<line x1="48" y1="17" x2="68" y2="17" stroke="#1b2333" stroke-width="2"/>'}</svg>`;
+}
+
+/* ============================ ZUSTAND ============================ */
+const KEY='logiklabor_boolesche_algebra_v1';
+const RANKS=[[0,'Schalter-Neuling'],[100,'Gatter-Lehrling'],[220,'Schaltnetz-Tüftler'],[360,'Logik-Profi'],[500,'Logik-Meister']];
+let S; try{ S=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+if(!S) S={xp:0, lv:{}, boss:false};
+const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} updHeader(); };
+function rankOf(xp){ let r=RANKS[0],nx=null; for(let i=0;i<RANKS.length;i++){ if(xp>=RANKS[i][0]){r=RANKS[i]; nx=RANKS[i+1]||null;} } return {r,nx}; }
+function updHeader(){
+  const {r,nx}=rankOf(S.xp);
+  document.getElementById('xp').textContent=S.xp;
+  document.getElementById('rank').textContent='Rang: '+r[1];
+  document.getElementById('xpbar').style.width = nx ? ((S.xp-r[0])/(nx[0]-r[0])*100)+'%' : '100%';
+  document.getElementById('nbadges').textContent = Object.values(S.lv).filter(x=>x.done).length + (S.boss?1:0);
+}
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('show'),1600); }
+function addXP(n,why){ const before=rankOf(S.xp).r; S.xp+=n; save(); const after=rankOf(S.xp).r; toast(`+${n} XP${why?' · '+why:''}`); if(after!==before) setTimeout(()=>toast('⭐ Neuer Rang: '+after[1]),1700); }
+const app=document.getElementById('app');
+const stars=(n,max=3)=>Array.from({length:max},(_,i)=>`<span class="star ${i<n?'':'off'}">★</span>`).join('');
+const mainLevels=LEVELS.filter(l=>!l.bonus);
+const unlocked=i=>{ const l=LEVELS[i]; if(l.bonus) return !!(S.lv.L7&&S.lv.L7.done); return i===0 || !!(S.lv[LEVELS[i-1].id]&&S.lv[LEVELS[i-1].id].done); };
+const bossUnlocked=()=>mainLevels.every(l=>S.lv[l.id]&&S.lv[l.id].done);
+
+/* ============================ SEITEN ============================ */
+function showStart(){
+  app.innerHTML=`<div class="card">
+    <h2>Willkommen im Logik-Labor!</h2>
+    <p>Computer rechnen nur mit <b>0</b> und <b>1</b>. In diesem Labor lernst du, wie man solche Werte mit <b>Logikgattern</b> (UND, ODER, NICHT, XOR) verknüpft, und welche Denkfallen dabei lauern.</p>
+    <ul>
+      <li>Jedes Level beginnt mit einer kurzen <b>Theorie</b> und einem <b>Labor</b> zum Ausprobieren.</li>
+      <li>Dann folgen <b>Aufgaben</b>: Richtige Antworten beim ersten Versuch bringen <b>10 XP</b>.</li>
+      <li>Mit mindestens 60 % richtigen Antworten schaltest du das nächste Level frei. Für 100 % gibt es ★★★ und Bonus-XP.</li>
+      <li>Am Ende wartet der <b>Endgegner</b>. Besiegst du ihn, bekommst du deinen <b>Abschlusscode</b> für Moodle.</li>
+    </ul>
+    <p class="muted" style="font-size:.9rem">Dein Fortschritt wird in diesem Browser gespeichert. Arbeite deshalb immer am selben Gerät und im selben Browser.</p>
+    <button class="btn" id="go">Zur Levelkarte</button></div>`;
+  document.getElementById('go').onclick=showMap;
+}
+function showMap(){
+  let h=`<div class="card"><h2>Levelkarte</h2><p class="muted">Wähle ein Level. Gesperrte Level werden frei, sobald du das vorherige geschafft hast.</p><div class="map">`;
+  LEVELS.forEach((l,i)=>{
+    const st=S.lv[l.id], ok=unlocked(i);
+    h+=`<button class="lvl" data-i="${i}" ${ok?'':'disabled'}><div class="no">${ok?'':'🔒 '}${l.no}</div><div class="t">${l.title}</div><div class="s">${l.sub}</div>${st&&st.done?`<div class="stars">${stars(st.stars)}</div>`:''}</button>`;
+  });
+  const bu=bossUnlocked();
+  h+=`<button class="lvl boss" id="boss" ${bu?'':'disabled'}><div class="no">${bu?'👾':'🔒'} Endgegner</div><div class="t">Der Gatter-Golem</div><div class="s">Gemischte Aufgaben aus allen Levels, 3 Leben</div>${S.boss?'<div class="stars">🏆</div>':''}</button>`;
+  h+=`</div></div>`;
+  h+=`<div class="card"><h3 style="margin-top:0">Deine Abzeichen</h3><div class="badges">${LEVELS.map(l=>`<span class="badge ${S.lv[l.id]&&S.lv[l.id].done?'':'off'}">${l.badge}</span>`).join('')}<span class="badge ${S.boss?'':'off'}">🏆 Golem-Bezwinger</span></div>
+    ${S.boss?`<p style="margin-top:14px">Dein Abschlusscode:</p><div class="code">${CODE()}</div>`:''}
+    <div class="row" style="margin-top:14px"><button class="btn sec" id="reset">Fortschritt zurücksetzen</button></div></div>`;
+  h+=`<footer>Logik-Labor · Boolesche Algebra · HTL, 1. Jahrgang</footer>`;
+  app.innerHTML=h;
+  app.querySelectorAll('.lvl[data-i]').forEach(b=>b.onclick=()=>showTheory(+b.dataset.i));
+  document.getElementById('boss').onclick=startBoss;
+  document.getElementById('reset').onclick=askReset;
+  window.scrollTo(0,0);
+}
+function askReset(){
+  const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="card"><h3 style="margin-top:0">Fortschritt wirklich löschen?</h3><p>Alle XP, Sterne und Abzeichen gehen verloren.</p><div class="row"><button class="btn" id="y" style="background:var(--bad)">Ja, löschen</button><button class="btn sec" id="n">Abbrechen</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector('#n').onclick=()=>m.remove();
+  m.querySelector('#y').onclick=()=>{ S={xp:0,lv:{},boss:false}; save(); m.remove(); showMap(); };
+}
+function showTheory(i){
+  const l=LEVELS[i];
+  app.innerHTML=`<div class="card theory"><div class="muted" style="font-weight:700">${l.no} · Theorie</div><h2>${l.title}</h2>${l.theory()}
+    <div class="row" style="margin-top:18px"><button class="btn" id="start">Zu den Aufgaben (${l.tasks.length})</button><button class="btn sec" id="back">Zur Levelkarte</button></div></div>`;
+  document.getElementById('start').onclick=()=>runLevel(i);
+  document.getElementById('back').onclick=showMap;
+  window.scrollTo(0,0);
+}
+
+/* ============================ AUFGABEN ============================ */
+/* Rendert eine Aufgabe; ruft done(richtig) nach der Antwort auf. */
+function renderTask(box, t, done){
+  const fbBox = (ok, html) => `<div class="fb ${ok?'ok':'bad'}"><div class="h">${ok?'✅ Richtig!':'❌ Leider falsch.'}</div>${html}</div>`;
+  if(t.type==='gate' || t.type==='expr'){
+    const tree=parse(t.expr), y=ev(tree,t.vals);
+    const head = t.type==='gate'
+      ? `<div class="q">Welchen Wert hat der Ausgang Y?</div>${circuitSVG(t.expr,t.vals,false)}`
+      : `<div class="q">Werte den Ausdruck aus${Object.keys(t.vals).length?' für <span class="f">'+valsTxt(t.vals)+'</span>':''}.</div><div class="formula">${pretty(t.expr)}</div>`;
+    box.innerHTML = head + `<div class="bits"><button class="bit" data-b="0">0 (falsch)</button><button class="bit" data-b="1">1 (wahr)</button></div><div class="res"></div>`;
+    box.querySelectorAll('.bit').forEach(b=>b.onclick=()=>{
+      const ok = +b.dataset.b===y;
+      box.querySelectorAll('.bit').forEach(x=>{x.disabled=true; if(+x.dataset.b===y) x.style.borderColor='var(--ok)';});
+      b.style.background = ok?'var(--ok-bg)':'var(--bad-bg)';
+      const steps = trace(tree,t.vals);
+      let html = `<div>Y = <b>${y}</b>. ${steps.length>1?'Schritt für Schritt:':'Begründung:'}</div><ul>${steps.map(s=>`<li>${s}</li>`).join('')}</ul>`;
+      if(!ok && t.fv) html += `<div class="warn" style="margin-bottom:0"><b>Denkfalle</b>${t.fv}</div>`;
+      if(t.type==='gate') html += `<div style="margin-top:8px">So sieht das Schaltnetz mit allen Werten aus:</div>${circuitSVG(t.expr,t.vals,true)}`;
+      box.querySelector('.res').innerHTML = fbBox(ok, html);
+      done(ok);
+    });
+  }
+  else if(t.type==='mc'){
+    const order = t.opts.map((o,i)=>i).sort(()=>Math.random()-.5);
+    box.innerHTML = `<div class="q">${t.q}</div>${t.svg?circuitSVG(t.svg,{A:0,B:0,C:0},false,true):''}
+      <div class="opts">${order.map(i=>`<button class="opt" data-i="${i}">${t.opts[i].t}</button>`).join('')}</div><div class="res"></div>`;
+    box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const o=t.opts[+b.dataset.i], ok=!!o.ok;
+      box.querySelectorAll('.opt').forEach(x=>{x.disabled=true; if(t.opts[+x.dataset.i].ok) x.classList.add('show-ok');});
+      b.classList.add(ok?'sel-ok':'sel-bad');
+      let html=`<div>${o.fb}</div>`;
+      if(!ok){ const r=t.opts.find(x=>x.ok); html+=`<div style="margin-top:6px">Richtig ist: <b>${r.t}</b></div>`; }
+      box.querySelector('.res').innerHTML=fbBox(ok,html);
+      done(ok);
+    });
+  }
+  else if(t.type==='table'){
+    const tree=parse(t.expr), vs=varsOf(tree), rs=rows(vs), ans=rs.map(()=>null);
+    const draw=(checked)=>{
+      let h=`<div class="q">Fülle die Wahrheitstabelle für <span class="f">${fmt(tree)}</span> aus. Klicke auf ein Feld, um zwischen 0 und 1 zu wechseln.</div>
+      <table class="tt"><tr>${vs.map(x=>`<th>${x}</th>`).join('')}<th>${fmt(tree)}</th></tr>`;
+      rs.forEach((r,i)=>{ const y=ev(tree,r);
+        const cls = checked ? (ans[i]===y?'right':'wrong') : '';
+        h+=`<tr>${vs.map(x=>`<td>${r[x]}</td>`).join('')}<td class="${cls}">${checked?`${ans[i]}${ans[i]!==y?' → '+y:''}`:`<button class="cell" data-i="${i}">${ans[i]===null?'?':ans[i]}</button>`}</td></tr>`; });
+      h+=`</table>`;
+      if(!checked) h+=`<button class="btn" id="chk" ${ans.includes(null)?'disabled':''}>Prüfen</button>`;
+      return h;
+    };
+    const res='<div class="res"></div>';
+    const wire=()=>{
+      box.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{ const i=+c.dataset.i; ans[i]=ans[i]===1?0:1; box.innerHTML=draw(false)+res; wire(); });
+      const chk=box.querySelector('#chk'); if(chk) chk.onclick=()=>{
+        const wrong=rs.filter((r,i)=>ans[i]!==ev(tree,r)).length, ok=wrong===0;
+        box.innerHTML=draw(true)+res;
+        let html = ok ? `<div>Alle ${rs.length} Zeilen stimmen.</div>` : `<div>${wrong} von ${rs.length} Zeilen sind falsch (rot markiert, der richtige Wert steht nach dem Pfeil).</div>`;
+        if(!ok) html+=`<div style="margin-top:6px">Tipp: Rechne bei längeren Ausdrücken zuerst eine Hilfsspalte für den inneren Teil aus.</div>`;
+        box.querySelector('.res').innerHTML=fbBox(ok,html);
+        done(ok);
+      };
+    };
+    box.innerHTML=draw(false)+res; wire();
+  }
+  else if(t.type==='law'){
+    const L=parse(t.l), R=parse(t.r), vs=varsOf({op:'AND',c:[L,R]}), rs=rows(vs);
+    const holds = rs.every(r=>ev(L,r)===ev(R,r));
+    box.innerHTML=`<div class="q">${t.who} hat umgeformt:</div><div class="formula">${fmt(L)} = ${fmt(R)}</div>
+      <div class="q" style="font-weight:500">Stimmt diese Umformung?</div>
+      <div class="bits"><button class="bit" data-b="1">✔ Stimmt</button><button class="bit" data-b="0">✘ Stimmt nicht</button></div><div class="res"></div>`;
+    box.querySelectorAll('.bit').forEach(b=>b.onclick=()=>{
+      const ok = (+b.dataset.b===1)===holds;
+      box.querySelectorAll('.bit').forEach(x=>{x.disabled=true; if((+x.dataset.b===1)===holds) x.style.borderColor='var(--ok)';});
+      b.style.background = ok?'var(--ok-bg)':'var(--bad-bg)';
+      let tbl=`<table class="tt"><tr>${vs.map(x=>`<th>${x}</th>`).join('')}<th>${fmt(L)}</th><th>${fmt(R)}</th></tr>`;
+      rs.forEach(r=>{ const a=ev(L,r), c=ev(R,r), d=a!==c; tbl+=`<tr>${vs.map(x=>`<td>${r[x]}</td>`).join('')}<td class="${d?'diff':''}">${a}</td><td class="${d?'diff':''}">${c}</td></tr>`; });
+      tbl+='</table>';
+      const html=`<div>Die Umformung <b>${holds?'stimmt':'stimmt nicht'}</b>. ${t.fb}</div><div style="margin-top:6px">Prüfung mit der Wahrheitstabelle${holds?' (alle Zeilen gleich)':' (abweichende Zeilen rot)'}:</div>${tbl}`;
+      box.querySelector('.res').innerHTML=fbBox(ok,html);
+      done(ok);
+    });
+  }
+}
+
+function runLevel(li){
+  const l=LEVELS[li], n=l.tasks.length; let k=0, right=0;
+  const step=()=>{
+    app.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><b>${l.no}: ${l.title}</b><span class="muted">Aufgabe ${k+1} von ${n}</span></div>
+      <div class="prog"><i style="width:${k/n*100}%"></i></div><div id="task"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="next" style="display:none">${k+1<n?'Weiter':'Auswertung'}</button><button class="btn sec" id="theo">Theorie nachlesen</button></div></div>`;
+    document.getElementById('theo').onclick=()=>{
+      const m=document.createElement('div'); m.className='modal';
+      m.innerHTML=`<div class="card theory" style="max-width:760px;max-height:88vh;overflow:auto"><h2>${l.title}</h2>${l.theory()}<button class="btn" id="cl">Schließen</button></div>`;
+      document.body.appendChild(m); m.querySelector('#cl').onclick=()=>m.remove();
+    };
+    renderTask(document.getElementById('task'), l.tasks[k], ok=>{
+      if(ok){ right++; addXP(10); }
+      const nx=document.getElementById('next'); nx.style.display=''; nx.onclick=()=>{ k++; k<n?step():finish(); };
+    });
+    window.scrollTo(0,0);
+  };
+  const finish=()=>{
+    const pct=right/n, st = pct===1?3:pct>=0.8?2:pct>=0.6?1:0, passed=st>0;
+    const prev=S.lv[l.id]; const first=!(prev&&prev.done);
+    if(passed){ S.lv[l.id]={done:true, stars:Math.max(st,prev?prev.stars||0:0)}; save(); if(st===3) addXP(20,'Perfektes Level'); }
+    app.innerHTML=`<div class="card" style="text-align:center"><h2>${passed?'Level geschafft!':'Noch nicht geschafft'}</h2>
+      <div class="big">${stars(st)}</div><p><b>${right} von ${n}</b> Aufgaben richtig (${Math.round(pct*100)} %).</p>
+      ${passed?(first?`<p>Neues Abzeichen: <span class="badge">${l.badge}</span></p>`:''):'<p>Du brauchst mindestens 60 %. Lies die Theorie noch einmal und probiere es erneut.</p>'}
+      <div class="row" style="justify-content:center"><button class="btn" id="m">Zur Levelkarte</button><button class="btn sec" id="r">Level wiederholen</button></div></div>`;
+    document.getElementById('m').onclick=showMap;
+    document.getElementById('r').onclick=()=>showTheory(li);
+  };
+  step();
+}
+
+/* ============================ ENDGEGNER ============================ */
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const randVals=e=>{ const v={}; varsOf(parse(e)).forEach(x=>v[x]=Math.random()<.5?0:1); return v; };
+function bossTasks(){
+  const gates=['A&B','A|B','A^B','!A','A&B&C','A|B|C','A^B^C','!(A&B)','!(A|B)'];
+  const nets=['(A&B)|C','(A|B)&!C','!(A&B)|C','(A^B)|(B&C)','!(A|B)&C','(A&!B)|(!A&B)','((A|B)&C)^A','!(!A|B)'];
+  const exprs=['A|B&C','!A&B','!(A&B)|C','A&!B|C','!A|!B&C','1|0&0','0&1|1'];
+  const laws=[
+    {type:'law', l:'!(A|B)', r:'!A|!B', who:'Lukas', fb:'De Morgan: ¬(A ∨ B) = ¬A ∧ ¬B. Der Operator muss mitgedreht werden.'},
+    {type:'law', l:'A&(A|B)', r:'A', who:'Nina', fb:'Absorption: A ∧ (A ∨ B) = A.'},
+    {type:'law', l:'!!A', r:'A', who:'Paul', fb:'Doppelte Verneinung hebt sich auf.'},
+    {type:'law', l:'A&(B|C)', r:'(A&B)|C', who:'Lea', fb:'Distributivgesetz: A ∧ (B ∨ C) = (A ∧ B) ∨ (A ∧ C). Das A muss auch mit C verknüpft werden.'}];
+  const t=[];
+  for(let i=0;i<3;i++){ const e=rnd(gates); t.push({type:'gate',expr:e,vals:randVals(e)}); }
+  for(let i=0;i<4;i++){ const e=rnd(nets); t.push({type:'gate',expr:e,vals:randVals(e)}); }
+  for(let i=0;i<2;i++){ const e=rnd(exprs); t.push({type:'expr',expr:e,vals:randVals(e)}); }
+  t.push(rnd(laws));
+  return t.sort(()=>Math.random()-.5);
+}
+function startBoss(){
+  const ts=bossTasks(), n=ts.length; let k=0, lives=3, right=0;
+  const step=()=>{
+    app.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><b>👾 Endgegner: Der Gatter-Golem</b><span class="hearts">${'❤️'.repeat(lives)}${'🖤'.repeat(3-lives)}</span></div>
+      <div class="muted">Aufgabe ${k+1} von ${n} · Jede falsche Antwort kostet ein Leben.</div>
+      <div class="prog"><i style="width:${k/n*100}%;background:#7b2cbf"></i></div><div id="task"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="next" style="display:none;background:#7b2cbf">Weiter</button></div></div>`;
+    renderTask(document.getElementById('task'), ts[k], ok=>{
+      if(ok){ right++; addXP(15); } else lives--;
+      document.querySelector('.hearts').innerHTML='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+      const nx=document.getElementById('next'); nx.style.display='';
+      if(lives===0){ nx.textContent='Ergebnis'; nx.onclick=()=>end(false); }
+      else { nx.textContent = k+1<n?'Weiter':'Ergebnis'; nx.onclick=()=>{ k++; k<n?step():end(true); }; }
+    });
+    window.scrollTo(0,0);
+  };
+  const end=(won)=>{
+    const first=!S.boss;
+    if(won){ S.boss=true; save(); if(first) addXP(50,'Endgegner besiegt'); }
+    app.innerHTML=`<div class="card" style="text-align:center">
+      ${won?`<div class="big">🏆</div><h2>Der Gatter-Golem ist besiegt!</h2><p>${right} von ${n} richtig. Du bist jetzt offiziell im Rang <b>${rankOf(S.xp).r[1]}</b>.</p>
+        <p>Dein Abschlusscode für Moodle:</p><div class="code">${CODE()}</div><p class="muted">Trage diesen Code im Moodle-Kurs ein, um die Lernaktivität abzuschließen.</p>`
+      :`<div class="big">💥</div><h2>Der Golem war diesmal stärker.</h2><p>Alle Leben verbraucht nach ${k+1} Aufgaben. Die Aufgaben werden bei jedem Versuch neu gemischt. Wiederhole bei Bedarf ein Level und versuch es noch einmal!</p>`}
+      <div class="row" style="justify-content:center"><button class="btn" id="m">Zur Levelkarte</button>${won?'':'<button class="btn sec" id="r">Nochmal kämpfen</button>'}</div></div>`;
+    document.getElementById('m').onclick=showMap;
+    if(!won) document.getElementById('r').onclick=startBoss;
+  };
+  step();
+}
+const CODE=()=>String.fromCharCode(66,79,79,76,69,45,49,56,53,52);
+
+updHeader();
+(Object.keys(S.lv).length||S.boss) ? showMap() : showStart();
 </script>
 </body>
 </html>
-
